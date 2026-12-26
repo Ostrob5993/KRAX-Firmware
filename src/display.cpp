@@ -27,6 +27,10 @@ void Display::showWaiting(const char *msg) {
     drawCentered(msg, TFT_WHITE, 2);
 }
 
+void Display::backlight(bool on) {
+    digitalWrite(BOARD_TFT_BL, on ? HIGH : LOW);
+}
+
 void Display::drawCentered(const char *msg, uint32_t color, uint8_t font) {
     tft.setTextColor(color);
     tft.setTextDatum(MC_DATUM);

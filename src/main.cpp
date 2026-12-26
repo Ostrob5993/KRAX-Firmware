@@ -36,7 +36,9 @@ void setup() {
 
     Serial.begin(115200);
     delay(100);
-    Serial.printf("BOOT reset_reason=%d heap=%u\n", (int)esp_reset_reason(), ESP.getFreeHeap());
+    Serial.printf("BOOT reset_reason=%d wakeup_cause=%d heap=%u\n",
+                  (int)esp_reset_reason(), (int)esp_sleep_get_wakeup_cause(),
+                  ESP.getFreeHeap());
 
     bool screenOk = display.begin();
     if (!screenOk) {
@@ -45,17 +47,23 @@ void setup() {
 
     pinMode(BOARD_BTN_USER, INPUT_PULLUP);
 
-    // Le chargeur BQ25896 doit repondre pour pouvoir eteindre la carte
-    bool powerOk = power.begin();
-    if (!powerOk) {
+    // Le chargeur BQ25896 est initialise pour le suivi batterie (non bloquant)
+    if (!power.begin()) {
         Serial.println("Erreur: BQ25896 introuvable (I2C)");
     }
 
     display.showWaiting("Appuyez sur le bouton");
+
+    // Au reveil par le bouton, celui-ci est encore enfonce : attendre qu'il
+    // soit relache pour ne pas l'interpreter comme un appui court.
+    while (digitalRead(BOARD_BTN_USER) == LOW) {
+        delay(10);
+    }
 }
 
 void loop() {
     leds.update();
+
     // Battement de coeur de diagnostic (toutes les 2 s)
     static uint32_t lastBeatMs = 0;
     uint32_t nowBeat = millis();
@@ -63,6 +71,7 @@ void loop() {
         lastBeatMs = nowBeat;
         Serial.printf("BEAT t=%lu heap=%u\n", (unsigned long)nowBeat, ESP.getFreeHeap());
     }
+
     bool low = digitalRead(BOARD_BTN_USER) == LOW;
     uint32_t now = millis();
 
@@ -76,22 +85,14 @@ void loop() {
     if (buttonPressed) {
         uint32_t held = now - pressStartMs;
 
-        // Appui maintenu LONG_PRESS_MS : extinction complete
+        // Appui maintenu LONG_PRESS_MS : extinction (deep sleep)
         if (!longPressDone && held >= LONG_PRESS_MS) {
             longPressDone = true;
-            if (!power.isReady()) {
-                display.showWaiting("BQ25896 absent, extinction impossible");
-                Serial.println("Extinction impossible: BQ25896 absent");
-            } else if (power.isUsbPowered()) {
-                display.showWaiting("Debranchez l'USB pour eteindre");
-                Serial.println("Extinction impossible: USB branche");
-            } else {
-                display.showWaiting("Extinction...");
-                Serial.println("Extinction...");
-                delay(200); // laisser le temps d'afficher
-                power.shutdown();
-                // Si on est ici, l'extinction n'a pas eu lieu
-            }
+            display.showWaiting("Extinction...");
+            Serial.println("Extinction (deep sleep)...");
+            delay(200); // laisser le temps d'afficher
+            display.backlight(false);
+            power.enterDeepSleep(); // ne rend jamais la main
         }
 
         // Front montant : relachement

@@ -10,6 +10,8 @@ public:
     void showTestPassed();
     // Affiche un message d'attente centre.
     void showWaiting(const char *msg);
+    // Allume / eteint le retroeclairage.
+    void backlight(bool on);
 
 private:
     TFT_eSPI tft;

@@ -15,6 +15,9 @@ public:
     bool isUsbPowered();
     // Coupe le chemin batterie : extinction complete si sur batterie seule.
     void shutdown();
+    // Extinction logicielle : peripheriques coupes, deep sleep, reveil par
+    // un appui sur le bouton utilisateur (methode du factory). Ne rend jamais la main.
+    void enterDeepSleep();
 
 private:
     XPowersPPM ppm;
