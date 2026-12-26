@@ -35,16 +35,18 @@ private:
         ST_CAPTURE,
         ST_CRACK,
         ST_DEAUTH_ALL,
+        ST_AUTH_FLOOD,
         ST_BEACON,
         ST_SNIFFER
     };
-    enum AfterScan { AFTER_LIST, AFTER_DEAUTH_ALL };
+    enum AfterScan { AFTER_LIST, AFTER_DEAUTH_ALL, AFTER_AUTH_FLOOD };
 
     void startScan(AfterScan after);
     void startDeauthTarget();
     void startCapture();
     void startCrack();
     void startDeauthAll();
+    void startAuthFlood();
     void startBeacon();
     void startSniffer();
     void stopAttack();
@@ -55,6 +57,7 @@ private:
     static void formatSsid(const String &src, char *dst, size_t dstSize);
 
     State _state = ST_MENU;
+    State _scanReturn = ST_MENU; // where to go back if a scan is cancelled
     AfterScan _afterScan = AFTER_LIST;
     int _menuSel = 0;
     int _targetSel = 0;

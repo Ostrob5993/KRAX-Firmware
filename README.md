@@ -16,6 +16,8 @@ built step by step. The official repository is cloned in `../reference`
 - **Main menu** + **WiFi** app (beta toolkit, not yet tested on hardware):
   - Network scan (SSID / channel / RSSI, scrollable)
   - Deauth: targeted (per network) or All (channel hopping over all found APs)
+  - Auth flood: forged authentication requests with random MACs over all
+    found APs (client table exhaustion, channel hopping)
   - Beacon spam (12 fake SSIDs, channel hopping)
   - Probe sniffer (unique devices seen via probe requests, MAC display)
   - Capture WPA: forged deauth + EAPOL sniffing (M1 / M2 / PMKID detection)

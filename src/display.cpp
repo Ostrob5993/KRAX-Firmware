@@ -79,15 +79,15 @@ void Display::drawMainMenu(int cursor, const char *const *items, int count) {
 // ---------------------------------------------------------------------------
 void Display::drawWifiMenu(int cursor) {
     static const char *const items[] = {
-        "Network scan", "Deauth all", "Beacon spam", "Probe sniffer"
+        "Network scan", "Deauth all", "Auth flood", "Beacon spam", "Probe sniffer"
     };
-    const int count = 4;
+    const int count = 5;
 
     tft.fillScreen(TFT_BLACK);
     drawHeader("WiFi");
 
     for (int i = 0; i < count; i++) {
-        const int y = 36 + i * 26;
+        const int y = 32 + i * 23;
         const bool sel = (i == cursor);
         if (sel) {
             tft.fillRect(6, y - 3, 308, 22, TFT_BLUE);
