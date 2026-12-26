@@ -1,7 +1,7 @@
 #include "encoder.h"
 #include "pins.h"
 
-// Table de quadrature du factory (reference/examples/factory/factory.cpp)
+// Factory quadrature table (reference/examples/factory/factory.cpp)
 static const int8_t kEncTable[4][4] = {
     { 0, -1,  1,  0},
     { 1,  0,  0, -1},
@@ -39,7 +39,7 @@ bool Encoder::begin() {
 }
 
 void Encoder::update() {
-    // Anti-rebond du clic central
+    // Center click debounce
     const bool raw = (digitalRead(BOARD_ENC_KEY) == LOW);
     const uint32_t now = millis();
     if (raw != _clickPressed && (now - _clickLastChangeMs) >= DEBOUNCE_MS) {
@@ -50,7 +50,7 @@ void Encoder::update() {
         }
     }
 
-    // Position en crans : 2 transitions = 1 cran (comme le factory)
+    // Position in detents: 2 transitions = 1 detent (same as factory)
     const int32_t d = sRaw / 2;
     if (d != _detents) {
         const int32_t delta = d - _detents;

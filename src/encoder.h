@@ -1,23 +1,23 @@
 #pragma once
 #include <Arduino.h>
 
-// Module encodeur rotatif : molette (A/B en interruption) + clic central.
-// Methode du factory : table de quadrature en ISR IRAM_ATTR, anti-rebond 20 ms.
+// Rotary encoder module: wheel (A/B in interrupt) + center click.
+// Factory method: quadrature table in an IRAM_ATTR ISR, 20 ms debounce.
 class Encoder {
 public:
-    // Configure les broches et les interruptions.
+    // Configures the pins and interrupts.
     bool begin();
-    // A appeler dans loop() : anti-rebond du clic + comptage des crans.
+    // Call from loop(): click debounce + detent counting.
     void update();
 
-    // Position signee en crans (1 cran = 2 transitions).
+    // Signed position in detents (1 detent = 2 transitions).
     int32_t position() const { return _detents; }
-    // Nombre de crans dans chaque direction.
+    // Number of detents in each direction.
     uint32_t countCW() const { return _cw; }
     uint32_t countCCW() const { return _ccw; }
-    // Dernier sens observe : +1 horaire, -1 anti-horaire, 0 aucun.
+    // Last direction seen: +1 clockwise, -1 counter-clockwise, 0 none.
     int8_t lastDirection() const { return _lastDir; }
-    // Etat du clic central (appuye / relache) et nombre de clics.
+    // Center click state (pressed / released) and click count.
     bool clickPressed() const { return _clickPressed; }
     uint32_t clickCount() const { return _clickCount; }
 

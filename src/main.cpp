@@ -7,42 +7,42 @@
 #include "encoder.h"
 #include "wifi_app.h"
 
-Display display; // global : partage avec wifi_app
+Display display; // global: shared with wifi_app
 static Power power;
 static Leds leds;
 static Encoder encoder;
 static WifiApp wifiApp;
 
-// Duree d'appui pour eteindre
+// Hold duration to power off
 static const uint32_t LONG_PRESS_MS = 2000;
-// Anti-rebond des boutons
+// Button debounce
 static const uint32_t DEBOUNCE_MS = 20;
 
-// Ecrans du firmware
+// Firmware screens
 enum Screen { SCR_MENU, SCR_WIFI };
 static Screen screen = SCR_MENU;
 
-// Applications du menu principal (la premiere = WiFi)
+// Main menu apps (first one = WiFi)
 static const char *const kMenuItems[] = {"WiFi"};
 static const int kMenuCount = 1;
 static int menuCursor = 0;
 
-// Etat du bouton haut (anti-rebond, compteur, appui long)
+// Top button state (debounce, counter, long press)
 static bool userPressed = false;
 static uint32_t userLastChangeMs = 0;
 static uint32_t userPressStartMs = 0;
 static bool backEvent = false;
 
-// Derniers etats connus de l'encodeur (pour detecter les evenements)
+// Last known encoder states (to detect events)
 static int32_t lastEncPos = 0;
 static uint32_t lastClickCount = 0;
 
 void setup() {
-    // Retroeclairage eteint en tout premier geste
+    // Backlight off as the very first action
     pinMode(BOARD_TFT_BL, OUTPUT);
     digitalWrite(BOARD_TFT_BL, LOW);
 
-    // CS des peripheriques SPI partages a HIGH, PUIS alimentation (AGENTS.md)
+    // Shared SPI chip selects HIGH first, THEN power on (AGENTS.md)
     pinMode(BOARD_TFT_CS, OUTPUT);
     digitalWrite(BOARD_TFT_CS, HIGH);
     pinMode(BOARD_CC1101_CS, OUTPUT);
@@ -55,22 +55,22 @@ void setup() {
     digitalWrite(BOARD_PWR_EN, HIGH);
     gpio_hold_dis(static_cast<gpio_num_t>(BOARD_PWR_EN));
 
-    // Ecran initialise en premier : noir propre, puis retroeclairage rallume
+    // Screen initialized first: clean black, then backlight on
     display.begin();
 
-    // Les WS2812 sont alimentees par BOARD_PWR_EN : les eteindre proprement
+    // WS2812 LEDs are powered by BOARD_PWR_EN: turn them off cleanly
     leds.begin();
 
     pinMode(BOARD_BTN_USER, INPUT_PULLUP);
     encoder.begin();
-    power.begin(); // suivi batterie (non bloquant)
+    power.begin(); // battery monitoring (non-blocking)
 
     Serial.begin(115200);
     Serial.printf("BOOT reason=%d wake=%d\n",
                   (int)esp_reset_reason(), (int)esp_sleep_get_wakeup_cause());
 
-    // Au reveil par le bouton, celui-ci est encore enfonce : attendre qu'il
-    // soit relache avant d'armer la detection.
+    // On wake-up by the button, it is still held: wait for release
+    // before arming event detection.
     while (digitalRead(BOARD_BTN_USER) == LOW) {
         delay(10);
     }
@@ -78,7 +78,7 @@ void setup() {
     lastEncPos = encoder.position();
     lastClickCount = encoder.clickCount();
 
-    // Ecran d'accueil : menu principal
+    // Home screen: main menu
     display.drawMainMenu(menuCursor, kMenuItems, kMenuCount);
 }
 
@@ -88,7 +88,7 @@ void loop() {
 
     uint32_t now = millis();
 
-    // --- Bouton haut : anti-rebond, retour au relachement, extinction en appui long
+    // --- Top button: debounce, back on release, power off on long press
     const bool raw = (digitalRead(BOARD_BTN_USER) == LOW);
     if (raw != userPressed && (now - userLastChangeMs) >= DEBOUNCE_MS) {
         userLastChangeMs = now;
@@ -96,11 +96,11 @@ void loop() {
         if (raw) {
             userPressStartMs = now;
         } else {
-            backEvent = true; // appui court : retour
+            backEvent = true; // short press: back
         }
     }
 
-    // Appui maintenu LONG_PRESS_MS : extinction (globale, depuis n'importe quel ecran)
+    // Held for LONG_PRESS_MS: power off (global, from any screen)
     if (userPressed && raw && (now - userPressStartMs) >= LONG_PRESS_MS) {
         display.clear();
         display.backlight(false);
@@ -108,12 +108,12 @@ void loop() {
             delay(10);
         }
         delay(20);
-        power.enterDeepSleep(); // ne rend jamais la main
+        power.enterDeepSleep(); // never returns
     }
 
     bool dirty = false;
 
-    // --- Rotation de la molette
+    // --- Wheel rotation
     const int32_t pos = encoder.position();
     const int32_t delta = pos - lastEncPos;
     lastEncPos = pos;
@@ -128,7 +128,7 @@ void loop() {
         }
     }
 
-    // --- Clic central : ouvrir l'application / rescan
+    // --- Center click: open app / rescan
     const uint32_t clicks = encoder.clickCount();
     if (clicks != lastClickCount) {
         lastClickCount = clicks;
@@ -142,7 +142,7 @@ void loop() {
         }
     }
 
-    // --- Retour (bouton haut, appui court)
+    // --- Back (top button, short press)
     if (backEvent) {
         backEvent = false;
         if (screen == SCR_WIFI) {
@@ -152,7 +152,7 @@ void loop() {
         }
     }
 
-    // --- Affichage
+    // --- Display
     if (screen == SCR_WIFI) {
         wifiApp.update();
         if (wifiApp.isDirty()) {
@@ -162,6 +162,6 @@ void loop() {
         display.drawMainMenu(menuCursor, kMenuItems, kMenuCount);
     }
 
-    // Laisse tourner la tache IDLE (sinon le watchdog redemarre la carte).
+    // Let the IDLE task run (otherwise the watchdog reboots the board).
     delay(2);
 }

@@ -6,7 +6,7 @@ extern Display display;
 static const char *MSG_EMPTY = "No networks";
 
 void WifiApp::enter() {
-    // Configuration WiFi (motif de reference/examples/test_wifi)
+    // WiFi setup (pattern from reference/examples/test_wifi)
     WiFi.persistent(false);
     WiFi.mode(WIFI_STA);
     WiFi.setSleep(false);
@@ -29,7 +29,7 @@ void WifiApp::startScan() {
     _lastSec = 0xFFFFFFFF;
     _lastDots = 0xFF;
     WiFi.scanDelete();
-    WiFi.scanNetworks(true); // asynchrone (non bloquant)
+    WiFi.scanNetworks(true); // asynchronous (non-blocking)
     _dirty = true;
 }
 
@@ -56,7 +56,7 @@ void WifiApp::update() {
             return;
         }
 
-        // Recupere les reseaux dans notre tableau fixe
+        // Copy networks into our fixed array
         int n = 0;
         for (int i = 0; i < result && n < MAX_NETS; i++) {
             formatSsid(WiFi.SSID(i), _nets[n].ssid, sizeof(_nets[n].ssid));
@@ -65,7 +65,7 @@ void WifiApp::update() {
         }
         WiFi.scanDelete();
 
-        // Tri decroissant par RSSI (tri par insertion)
+        // Sort descending by RSSI (insertion sort)
         for (int i = 1; i < n; i++) {
             WifiNetworkView key = _nets[i];
             int j = i - 1;
@@ -134,7 +134,7 @@ void WifiApp::render() {
 }
 
 void WifiApp::formatSsid(const String &src, char *dst, size_t dstSize) {
-    // Filtre ASCII imprimable (les polices TFT_eSPI par defaut sont en ASCII)
+    // Printable ASCII filter (default TFT_eSPI fonts are ASCII only)
     const size_t maxLen = dstSize - 1;
     size_t out = 0;
     for (size_t i = 0; i < src.length() && out < maxLen; i++) {
@@ -147,8 +147,8 @@ void WifiApp::formatSsid(const String &src, char *dst, size_t dstSize) {
         out = maxLen;
     }
     if (out == 0) {
-        // SSID cache (vide)
-        snprintf(dst, dstSize, "(cache)");
+        // Hidden SSID (empty)
+        snprintf(dst, dstSize, "(hidden)");
         return;
     }
     dst[out] = '\0';

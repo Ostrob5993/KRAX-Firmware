@@ -8,7 +8,7 @@ void Leds::begin() {
 }
 
 void Leds::update() {
-    // Rien pour l'instant
+    // Nothing yet
 }
 
 void Leds::off() {

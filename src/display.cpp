@@ -5,24 +5,24 @@
 #include <driver/gpio.h>
 
 bool Display::begin() {
-    // Retroeclairage eteint pendant l'init et le nettoyage.
+    // Backlight off during init and clearing.
     pinMode(BOARD_TFT_BL, OUTPUT);
     digitalWrite(BOARD_TFT_BL, LOW);
 
-    // La configuration de l'ecran vient de
+    // Screen configuration comes from
     // reference/lib/TFT_eSPI/User_Setups/Setup214_LilyGo_T_Embed_PN532.h
     tft.begin();
     tft.setRotation(3);
     tft.fillScreen(TFT_BLACK);
 
-    // Marge de securite panneau, retroeclairage toujours fige/eteint.
+    // Panel safety margin, backlight still latched/off.
     delay(100);
 
-    // Libere le verrou pose avant le deep sleep (broche figee LOW) et
-    // rallume le retroeclairage : l'ecran est deja noir propre.
+    // Release the hold placed before deep sleep (pin latched LOW) and
+    // turn the backlight on: the screen is already clean black.
     digitalWrite(BOARD_TFT_BL, HIGH);
     gpio_hold_dis(static_cast<gpio_num_t>(BOARD_TFT_BL));
-    return true; // TFT_eSPI ne fournit pas de code d'erreur exploitable ici
+    return true; // TFT_eSPI provides no usable error code here
 }
 
 void Display::clear() {
@@ -41,7 +41,7 @@ void Display::drawFooter(const char *hint) {
 }
 
 // ---------------------------------------------------------------------------
-// Ecran de test des commandes
+// Input test screen
 // ---------------------------------------------------------------------------
 void Display::drawInputTest(const InputTestState &s) {
     char line[64];
@@ -83,12 +83,12 @@ void Display::drawInputTest(const InputTestState &s) {
 }
 
 // ---------------------------------------------------------------------------
-// Menu principal
+// Main menu
 // ---------------------------------------------------------------------------
 void Display::drawMainMenu(int cursor, const char *const *items, int count) {
     tft.fillScreen(TFT_BLACK);
 
-    // Bandeau de titre
+    // Title bar
     tft.fillRect(0, 0, 320, 24, TFT_NAVY);
     tft.setTextDatum(TL_DATUM);
     tft.setTextColor(TFT_WHITE, TFT_NAVY);
@@ -98,7 +98,7 @@ void Display::drawMainMenu(int cursor, const char *const *items, int count) {
     tft.drawString("Firmware beta", 312, 8, 1);
     tft.setTextDatum(TL_DATUM);
 
-    // Liste des applications
+    // App list
     for (int i = 0; i < count && i < 5; i++) {
         const int y = 40 + i * 24;
         const bool sel = (i == cursor);
@@ -115,7 +115,7 @@ void Display::drawMainMenu(int cursor, const char *const *items, int count) {
 }
 
 // ---------------------------------------------------------------------------
-// Application WiFi
+// WiFi app
 // ---------------------------------------------------------------------------
 void Display::drawWifiScanning(uint32_t elapsedS, uint8_t dots) {
     tft.fillScreen(TFT_BLACK);

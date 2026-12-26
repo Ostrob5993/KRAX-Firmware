@@ -1,43 +1,43 @@
 #pragma once
 #include <TFT_eSPI.h>
 
-// Etat des commandes a afficher sur l'ecran de test.
+// Controls state shown on the input test screen.
 struct InputTestState {
     int32_t encPos;
     uint32_t encCw;
     uint32_t encCcw;
-    int8_t encDir;       // +1 horaire, -1 anti-horaire, 0 aucun
-    bool clickDown;      // clic central de la molette
+    int8_t encDir;       // +1 clockwise, -1 counter-clockwise, 0 none
+    bool clickDown;      // wheel center click
     uint32_t clickCount;
-    bool userDown;       // bouton utilisateur (pres de l'antenne 2,4G)
+    bool userDown;       // user button (next to the 2.4G antenna)
     uint32_t userCount;
 };
 
-// Reseau Wi-Fi affiche dans la liste de l'application WiFi.
+// WiFi network shown in the WiFi app list.
 struct WifiNetworkView {
     char ssid[33];
     int32_t rssi;
 };
 
-static const int WIFI_ROWS = 6; // lignes visibles dans la liste WiFi
+static const int WIFI_ROWS = 6; // visible rows in the WiFi list
 
-// Module d'affichage ST7789 (320x170) via TFT_eSPI.
+// ST7789 display module (320x170) via TFT_eSPI.
 class Display {
 public:
-    // Initialise l'ecran (retroeclairage eteint pendant l'init).
+    // Initializes the screen (backlight off during init).
     bool begin();
-    // Efface l'ecran en noir.
+    // Fills the screen with black.
     void clear();
-    // Allume / eteint le retroeclairage.
+    // Turns the backlight on / off.
     void backlight(bool on);
 
-    // Ecran de test des commandes (rotation, clic, bouton utilisateur).
+    // Input test screen (wheel rotation, center click, user button).
     void drawInputTest(const InputTestState &s);
 
-    // Menu principal : liste d'applications, curseur sur l'element choisi.
+    // Main menu: app list, cursor on the selected entry.
     void drawMainMenu(int cursor, const char *const *items, int count);
 
-    // Application WiFi
+    // WiFi app screens
     void drawWifiScanning(uint32_t elapsedS, uint8_t dots);
     void drawWifiList(const WifiNetworkView *nets, int count, int sel, int topIndex);
     void drawWifiMessage(const char *msg);

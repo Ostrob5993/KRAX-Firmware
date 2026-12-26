@@ -2,14 +2,14 @@
 #include <FastLED.h>
 #include "pins.h"
 
-// Module LED : 8 x WS2813 sur GPIO 14 (motif officiel ws2812_test).
+// LED module: 8 x WS2813 on GPIO 14 (official ws2812_test pattern).
 class Leds {
 public:
-    // Enregistre le ruban et force l'extinction propre de toutes les LED.
+    // Registers the strip and cleanly turns all LEDs off.
     void begin();
-    // Place future pour les effets ; rien a faire pour l'instant.
+    // Placeholder for future effects; nothing to do for now.
     void update();
-    // Redessine toutes les LED eteintes (apres remise sous tension).
+    // Redraws all LEDs as off (after power restore).
     void off();
 
 private:

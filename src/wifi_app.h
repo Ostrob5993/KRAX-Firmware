@@ -2,22 +2,22 @@
 #include <Arduino.h>
 #include "display.h"
 
-// Application WiFi (beta) : scan asynchrone des reseaux et liste navigable.
+// WiFi app (beta): asynchronous network scan and scrollable list.
 class WifiApp {
 public:
     static const int MAX_NETS = 40;
 
-    // Demarre l'application : mode STA + scan asynchrone.
+    // Starts the app: STA mode + asynchronous scan.
     void enter();
-    // Quitte l'application : arrete le scan et coupe le WiFi.
+    // Leaves the app: stops the scan and turns WiFi off.
     void leave();
-    // A appeler dans loop() : suit l'avancement du scan.
+    // Call from loop(): follows scan progress.
     void update();
-    // Molette dans la liste : deplace la selection.
+    // Wheel in the list: moves the selection.
     void onRotate(int32_t delta);
-    // Clic central : relance un scan.
+    // Center click: restarts a scan.
     void onSelect();
-    // Dessine l'ecran courant si besoin (et remet dirty a false).
+    // Draws the current screen if needed (and sets dirty back to false).
     void render();
     bool isDirty() const { return _dirty; }
 

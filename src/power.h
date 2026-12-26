@@ -2,13 +2,13 @@
 #define XPOWERS_CHIP_BQ25896
 #include <XPowersLib.h>
 
-// Module alimentation : chargeur/jauge BQ25896 en I2C et mise en veille.
+// Power module: BQ25896 charger/gauge over I2C and deep sleep handling.
 class Power {
 public:
-    // Initialise l'I2C et le BQ25896. false si la puce ne repond pas.
+    // Initializes I2C and the BQ25896. false if the chip does not answer.
     bool begin();
-    // Extinction : peripheriques coupes, deep sleep, reveil par un appui
-    // sur le bouton utilisateur. Ne rend jamais la main.
+    // Power off: peripherals cut, deep sleep, wake on user button press.
+    // Never returns.
     void enterDeepSleep();
 
 private:
