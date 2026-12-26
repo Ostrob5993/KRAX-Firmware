@@ -9,6 +9,8 @@ public:
     void begin();
     // Place future pour les effets ; rien a faire pour l'instant.
     void update();
+    // Redessine toutes les LED eteintes (apres remise sous tension).
+    void off();
 
 private:
     CRGB _leds[BOARD_WS2812_NUM];

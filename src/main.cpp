@@ -13,11 +13,8 @@ static Leds leds;
 static const uint32_t LONG_PRESS_MS = 2000;
 
 void setup() {
-    // Fin du verrouillage deep sleep de la session precedente
-    gpio_deep_sleep_hold_dis();
-
-    // Tout premier geste : retroeclairage eteint, pour ne jamais montrer
-    // la GRAM de l'ancienne session ni les residus d'initialisation.
+    // Ne PAS liberer les verrous (retroeclairage) avant que l'ecran soit pret.
+    // Tout premier geste : retroeclairage eteint.
     pinMode(BOARD_TFT_BL, OUTPUT);
     digitalWrite(BOARD_TFT_BL, LOW);
 
@@ -38,7 +35,6 @@ void setup() {
     display.begin();
 
     // Les WS2812 sont alimentees par BOARD_PWR_EN : les eteindre proprement
-    // des que possible, sinon elles affichent des couleurs aleatoires.
     leds.begin();
 
     pinMode(BOARD_BTN_USER, INPUT_PULLUP);
@@ -72,15 +68,12 @@ void loop() {
     if (buttonPressed) {
         // Appui maintenu LONG_PRESS_MS : extinction (sans texte)
         if (low && now - pressStartMs >= LONG_PRESS_MS) {
-            // Vide la GRAM puis eteint le retroeclairage : l'ecran s'eteint
-            // proprement et rien n'est visible au rallumage.
+            // Ecran noir propre puis retroeclairage coupe (aucun texte)
             display.clear();
             display.backlight(false);
-            Serial.println("Extinction...");
 
-            // Attendre le relachement AVANT d'armer le reveil : celui-ci se
-            // declenche sur niveau bas, donc un bouton encore enfonce
-            // reveillerait la carte instantanement.
+            // Attendre le relachement avant de dormir : le reveil se
+            // declenche sur niveau bas du bouton.
             while (digitalRead(BOARD_BTN_USER) == LOW) {
                 delay(10);
             }

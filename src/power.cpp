@@ -14,8 +14,9 @@ void Power::enterDeepSleep() {
     digitalWrite(BOARD_PWR_EN, LOW);
 
     // Fige a LOW PWR_EN et le retroeclairage pendant le deep sleep ET pendant
-    // le reset du reveil : le retroeclairage ne peut pas se rallumer avant
-    // que l'ecran soit nettoye (sinon residus rouges visibles au demarrage).
+    // tout le reset du reveil : le retroeclairage reste physiquement eteint
+    // jusqu'a ce que l'ecran soit nettoye (aucun residu rouge possible).
+    gpio_deep_sleep_hold_dis();
     gpio_hold_en(static_cast<gpio_num_t>(BOARD_PWR_EN));
     gpio_hold_en(static_cast<gpio_num_t>(BOARD_TFT_BL));
     gpio_deep_sleep_hold_en();

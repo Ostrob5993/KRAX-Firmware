@@ -8,7 +8,7 @@ public:
     // Initialise l'I2C et le BQ25896. false si la puce ne repond pas.
     bool begin();
     // Extinction : peripheriques coupes, deep sleep, reveil par un appui
-    // sur le bouton utilisateur (methode du factory). Ne rend jamais la main.
+    // sur le bouton utilisateur. Ne rend jamais la main.
     void enterDeepSleep();
 
 private:

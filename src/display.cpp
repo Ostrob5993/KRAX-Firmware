@@ -3,8 +3,7 @@
 #include <driver/gpio.h>
 
 bool Display::begin() {
-    // Retroeclairage eteint pendant l'init et le nettoyage : masque les
-    // residus de GRAM (motif officiel du factory).
+    // Retroeclairage eteint pendant l'init et le nettoyage.
     pinMode(BOARD_TFT_BL, OUTPUT);
     digitalWrite(BOARD_TFT_BL, LOW);
 
@@ -14,7 +13,10 @@ bool Display::begin() {
     tft.setRotation(3);
     tft.fillScreen(TFT_BLACK);
 
-    // Libere le verrou pose avant le deep sleep (broche figee LOW) puis
+    // Marge de securite panneau, retroeclairage toujours fige/eteint.
+    delay(100);
+
+    // Libere le verrou pose avant le deep sleep (broche figee LOW) et
     // rallume le retroeclairage : l'ecran est deja noir propre.
     digitalWrite(BOARD_TFT_BL, HIGH);
     gpio_hold_dis(static_cast<gpio_num_t>(BOARD_TFT_BL));
