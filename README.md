@@ -23,6 +23,10 @@ built step by step. The official repository is cloned in `../reference`
   - Capture WPA: forged deauth + EAPOL sniffing (M1 / M2 / PMKID detection)
   - Crack WPA: offline check with PBKDF2-HMAC-SHA1 + PRF-512 using the
     captured handshake or PMKID (common list, SSID-derived, 8-digit numeric)
+- **Auto-log (always on)**: every scan (AP list), usable WPA capture and found
+  password is appended automatically to `/krax.log` on internal flash
+  (LittleFS, 3.5 MB partition, rotates to `/krax.old` past 96 KB). No SD card
+  or user action needed.
 - Last known good on hardware: controls test screen (commit db07cc8).
 
 ## Flash in one click

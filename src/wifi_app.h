@@ -91,6 +91,7 @@ private:
     uint32_t _crackStartMs = 0;
     uint32_t _crackLastDrawMs = 0;
     bool _crackFound = false;
+    bool _capLogged = false;
     bool _crackHaveMaterial = false;
     bool _crackUsePmkid = false;
     char _crackCur[16] = "";

@@ -6,8 +6,10 @@
 #include "leds.h"
 #include "encoder.h"
 #include "wifi_app.h"
+#include "storage.h"
 
 Display display; // global: shared with wifi_app
+Storage storage; // global: shared with wifi_app
 static Power power;
 static Leds leds;
 static Encoder encoder;
@@ -64,6 +66,7 @@ void setup() {
     pinMode(BOARD_BTN_USER, INPUT_PULLUP);
     encoder.begin();
     power.begin(); // battery monitoring (non-blocking)
+    storage.begin(); // auto-log on internal flash (LittleFS)
 
     Serial.begin(115200);
     Serial.printf("BOOT reason=%d wake=%d\n",

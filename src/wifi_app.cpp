@@ -1,4 +1,5 @@
 #include "wifi_app.h"
+#include "storage.h"
 #include <WiFi.h>
 #include <esp_wifi.h>
 #include <mbedtls/md.h>
@@ -7,6 +8,7 @@
 #include <cstdio>
 
 extern Display display;
+extern Storage storage;
 
 static const char *MSG_EMPTY = "No networks";
 
@@ -307,6 +309,7 @@ void WifiApp::startCapture() {
     sSniffMode = SNIFF_EAPOL;
     esp_wifi_set_promiscuous_rx_cb(promiscuousCb);
     _state = ST_CAPTURE;
+    _capLogged = false;
     _pkts = 0;
     _lastTxMs = millis(); // deauth timer
     _lastDrawMs = millis();
@@ -608,6 +611,14 @@ void WifiApp::update() {
         _sel = 0;
         _top = 0;
         Serial.printf("[WIFI] scan: %d networks\n", n);
+        storage.log("SCAN %d networks", n);
+        for (int i = 0; i < n; i++) {
+            storage.log("AP %s %02X:%02X:%02X:%02X:%02X:%02X ch%d %lddBm",
+                        _nets[i].ssid,
+                        _nets[i].bssid[0], _nets[i].bssid[1], _nets[i].bssid[2],
+                        _nets[i].bssid[3], _nets[i].bssid[4], _nets[i].bssid[5],
+                        (int)_nets[i].channel, (long)_nets[i].rssi);
+        }
         if (_afterScan == AFTER_DEAUTH_ALL && n > 0) {
             startDeauthAll();
         } else if (_afterScan == AFTER_AUTH_FLOOD && n > 0) {
@@ -636,6 +647,13 @@ void WifiApp::update() {
     }
 
     case ST_CAPTURE: {
+        // Auto-log once a usable capture is complete
+        if (!_capLogged && ((sEapolM1 && sEapolM2) || (sPmkid && sEapolM1))) {
+            _capLogged = true;
+            storage.log("CAPTURE %s M1=%d M2=%d PMKID=%d",
+                        _nets[_targetIdx].ssid,
+                        sEapolM1 ? 1 : 0, sEapolM2 ? 1 : 0, sPmkid ? 1 : 0);
+        }
         if (now - _lastTxMs >= 400) {
             _lastTxMs = now;
             uint8_t f[26];
@@ -667,6 +685,7 @@ void WifiApp::update() {
                     strncpy(_crackFoundPwd, cand, 32);
                     _crackFoundPwd[32] = '\0';
                     Serial.printf("[WIFI] password found: %s\n", _crackFoundPwd);
+                    storage.log("FOUND %s pwd=%s", _nets[_targetIdx].ssid, _crackFoundPwd);
                     break;
                 }
             }
