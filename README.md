@@ -13,8 +13,8 @@ step by step, one feature at a time. Official repo cloned in `../reference`
 - **Font**: Open Sans (OFL) anti-aliased smooth font, 3 sizes embedded in flash
   (14 px hints, 18 px menu, 32 px power messages).
 - **Header status**: `SD` / `USB` labels shown only when detected (USB =
-  PC host only, not a charger), battery icon + percent (interior turns green
-  while charging).
+  PC host only, not a charger), plus 4 battery bars (25 / 50 / 75 / 100 %),
+  green while charging.
 - **Controls**: wheel (A/B in interrupt) = navigate, center click = OK,
   top button = back (long press = power off).
 - **Main menu**: 2-column grid with all apps: WiFi, BLE, CC1101, nRF24, NFC,

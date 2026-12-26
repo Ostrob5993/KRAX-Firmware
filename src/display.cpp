@@ -60,7 +60,7 @@ void Display::drawStatusIcons() {
     // SD / USB labels: shown only when detected (USB = PC host, not a charger).
     tft.setTextDatum(MR_DATUM);
     tft.setTextColor(on, bg);
-    int x = 242;
+    int x = 282;
     if (_status.usb) {
         tft.drawString("USB", x, 12);
         x -= tft.textWidth("USB") + 8;
@@ -69,28 +69,17 @@ void Display::drawStatusIcons() {
         tft.drawString("SD", x, 12);
     }
 
-    // Battery icon (20x10 body + 2x4 terminal).
-    const bool known = (_status.battery >= 0);
-    const int pct = known ? (_status.battery > 100 ? 100 : _status.battery) : 0;
-    const uint16_t battCol = known ? on : off;
-    tft.drawRect(250, 7, 20, 10, battCol);
-    tft.fillRect(270, 10, 2, 4, battCol);
-    if (known) {
-        const int fillW = (16 * pct + 50) / 100;
-        if (fillW > 0) {
-            tft.fillRect(252, 9, fillW, 6, _status.charging ? TFT_GREEN : TFT_WHITE);
-        }
+    // Battery: 4 bars = 25 / 50 / 75 / 100 % (rounded to nearest quarter).
+    int bars = 0;
+    if (_status.battery >= 0) {
+        const int pct = _status.battery > 100 ? 100 : _status.battery;
+        bars = (pct + 12) / 25;
+        if (bars > 4) bars = 4;
     }
-
-    // Percent text, right aligned.
-    char pctText[8];
-    if (known) {
-        snprintf(pctText, sizeof(pctText), "%d%%", pct);
-    } else {
-        snprintf(pctText, sizeof(pctText), "--%%");
+    const uint16_t fillCol = _status.charging ? TFT_GREEN : on;
+    for (int i = 0; i < 4; i++) {
+        tft.fillRect(290 + i * 6, 7, 4, 10, i < bars ? fillCol : off);
     }
-    tft.setTextColor(known ? on : TFT_LIGHTGREY, bg);
-    tft.drawString(pctText, 312, 12);
 }
 
 void Display::setStatus(const DeviceStatus &status) {
