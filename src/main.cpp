@@ -5,35 +5,26 @@
 #include "power.h"
 #include "leds.h"
 #include "encoder.h"
-#include "wifi_app.h"
-#include "storage.h"
 
-Display display; // global: shared with wifi_app
-Storage storage; // global: shared with wifi_app
+Display display;
 static Power power;
 static Leds leds;
 static Encoder encoder;
-static WifiApp wifiApp;
 
 // Hold duration to power off
 static const uint32_t LONG_PRESS_MS = 2000;
 // Button debounce
 static const uint32_t DEBOUNCE_MS = 20;
 
-// Firmware screens
-enum Screen { SCR_MENU, SCR_WIFI };
-static Screen screen = SCR_MENU;
-
-// Main menu apps (first one = WiFi)
+// Main menu apps (placeholder until apps are added)
 static const char *const kMenuItems[] = {"WiFi"};
 static const int kMenuCount = 1;
 static int menuCursor = 0;
 
-// Top button state (debounce, counter, long press)
+// Top button state (debounce, long press)
 static bool userPressed = false;
 static uint32_t userLastChangeMs = 0;
 static uint32_t userPressStartMs = 0;
-static bool backEvent = false;
 
 // Last known encoder states (to detect events)
 static int32_t lastEncPos = 0;
@@ -65,15 +56,12 @@ void setup() {
 
     pinMode(BOARD_BTN_USER, INPUT_PULLUP);
     encoder.begin();
-    power.begin(); // battery monitoring (non-blocking)
-    storage.begin(); // auto-log on internal flash (LittleFS)
 
     Serial.begin(115200);
     Serial.printf("BOOT reason=%d wake=%d\n",
                   (int)esp_reset_reason(), (int)esp_sleep_get_wakeup_cause());
 
     // On wake-up by the button, it is still held: wait for release
-    // before arming event detection.
     while (digitalRead(BOARD_BTN_USER) == LOW) {
         delay(10);
     }
@@ -81,7 +69,6 @@ void setup() {
     lastEncPos = encoder.position();
     lastClickCount = encoder.clickCount();
 
-    // Home screen: main menu
     display.drawMainMenu(menuCursor, kMenuItems, kMenuCount);
 }
 
@@ -90,20 +77,20 @@ void loop() {
     encoder.update();
 
     uint32_t now = millis();
+    bool dirty = false;
 
-    // --- Top button: debounce, back on release, power off on long press
+    // --- Top button: debounce, power off on long press
     const bool raw = (digitalRead(BOARD_BTN_USER) == LOW);
     if (raw != userPressed && (now - userLastChangeMs) >= DEBOUNCE_MS) {
         userLastChangeMs = now;
         userPressed = raw;
         if (raw) {
             userPressStartMs = now;
-        } else {
-            backEvent = true; // short press: back
         }
+        // short press (back) will be handled when apps need it
     }
 
-    // Held for LONG_PRESS_MS: power off (global, from any screen)
+    // Held for LONG_PRESS_MS: power off (global)
     if (userPressed && raw && (now - userPressStartMs) >= LONG_PRESS_MS) {
         display.clear();
         display.backlight(false);
@@ -114,56 +101,24 @@ void loop() {
         power.enterDeepSleep(); // never returns
     }
 
-    bool dirty = false;
-
-    // --- Wheel rotation
+    // --- Wheel rotation: move the menu cursor
     const int32_t pos = encoder.position();
     const int32_t delta = pos - lastEncPos;
     lastEncPos = pos;
     if (delta != 0) {
-        if (screen == SCR_MENU) {
-            menuCursor += delta;
-            if (menuCursor < 0) menuCursor = 0;
-            if (menuCursor > kMenuCount - 1) menuCursor = kMenuCount - 1;
-            dirty = true;
-        } else {
-            wifiApp.onRotate(delta);
-        }
+        menuCursor += delta;
+        if (menuCursor < 0) menuCursor = 0;
+        if (menuCursor > kMenuCount - 1) menuCursor = kMenuCount - 1;
+        dirty = true;
     }
 
-    // --- Center click: open app / rescan
+    // --- Center click: consume the event (apps will hook here)
     const uint32_t clicks = encoder.clickCount();
     if (clicks != lastClickCount) {
         lastClickCount = clicks;
-        if (screen == SCR_MENU) {
-            if (menuCursor == 0) {
-                screen = SCR_WIFI;
-                wifiApp.enter();
-            }
-        } else {
-            wifiApp.onSelect();
-        }
     }
 
-    // --- Back (top button, short press)
-    if (backEvent) {
-        backEvent = false;
-        if (screen == SCR_WIFI) {
-            if (wifiApp.onBack()) { // true = close the app
-                wifiApp.leave();
-                screen = SCR_MENU;
-                dirty = true;
-            }
-        }
-    }
-
-    // --- Display
-    if (screen == SCR_WIFI) {
-        wifiApp.update();
-        if (wifiApp.isDirty()) {
-            wifiApp.render();
-        }
-    } else if (dirty) {
+    if (dirty) {
         display.drawMainMenu(menuCursor, kMenuItems, kMenuCount);
     }
 
