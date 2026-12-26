@@ -21,7 +21,7 @@ step by step, one feature at a time. Official repo cloned in `../reference`
 
 Open the web flasher in **Chrome or Edge (desktop)**:
 
-**https://Ostrob5993.github.io/KRAX-Firmware/**
+**https://krax-firmware.github.io/KRAX-Firmware/**
 
 Plug the T-Embed CC1101 Plus over USB-C, click **Connect & Flash**, pick the
 serial port, then **Install**.
