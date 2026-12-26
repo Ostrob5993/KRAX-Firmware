@@ -7,6 +7,7 @@
 
 // CS des peripheriques SPI partages (SCK 11 / MOSI 9 / MISO 10)
 #define BOARD_TFT_CS      41  // ecran ST7789 (TFT_CS dans la config TFT_eSPI)
+#define BOARD_TFT_BL      21  // retroeclairage de l'ecran (LOW = eteint)
 #define BOARD_CC1101_CS   12
 #define BOARD_SD_CS       13
 #define BOARD_NRF24_CS    44
