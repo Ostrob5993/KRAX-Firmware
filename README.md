@@ -17,6 +17,18 @@ built step by step. The official repository is cloned in `../reference`
   Not yet flashed/tested on hardware.
 - Last known good on hardware: controls test screen (commit db07cc8).
 
+## Flash in one click
+
+Open the web flasher in **Chrome or Edge (desktop)**:
+
+**https://Ostrob5993.github.io/KRAX-Firmware/**
+
+Plug the T-Embed CC1101 Plus over USB-C, click **Connect & Flash**, pick the
+serial port, then **Install**. The page flashes bootloader, partitions and app.
+
+Manual download: [krax-firmware.bin](https://github.com/Ostrob5993/KRAX-Firmware/releases/download/beta/krax-firmware.bin)
+(merged image, flash at `0x0`) or [firmware.bin](https://github.com/Ostrob5993/KRAX-Firmware/releases/download/beta/firmware.bin) (app, flash at `0x10000`).
+
 ## Build / flash
 
 ```
