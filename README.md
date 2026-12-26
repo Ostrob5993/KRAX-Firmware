@@ -1,11 +1,11 @@
-﻿# ABYSS - Firmware v0.6.0 (beta)
+﻿# ABYSS - Firmware v0.7.0 (beta)
 
 Beta firmware for the LilyGO T-Embed CC1101 Plus (ESP32-S3), kept simple:
 step by step, one feature at a time. Official repo cloned in `../reference`
 (read-only).
 
 Version scheme: `v0.x.y` beta (`src/version.h` is the source of truth). Bump
-the minor version (`v0.6.0` -> `v0.7.0`) for each published feature/fix, then
+the minor version (`v0.7.0` -> `v0.8.0`) for each published feature/fix, then
 tag `vX.Y.Z` and publish the GitHub release with the 4 `.bin` assets.
 
 ## Current state (minimal base)
@@ -36,6 +36,12 @@ tag `vX.Y.Z` and publish the GitHub release with the 4 `.bin` assets.
   - IR: IR Remote, IR Learn, IR Replay, IR Decoder
   - USB: BadUSB, USB Mouse, USB Storage
   - Settings: Flashlight, SD, Battery, Clock, About, LEDs
+- **BadUSB** (USB → BadUSB): TinyUSB HID keyboard (USB mode OTG), runs
+  DuckyScript commands from `/badusb.txt` on SD (or a built-in demo script).
+- **WiFi tools**: Deauther (scan + select AP + deauth), Evil Portal (captive
+  portal, captures password to `/abyss_portal.txt` on SD), Beacon Spam,
+  Probe Sniff, PCAP Sniff (`/abyss_wifi.pcap` on SD, handshake/PMKID flags),
+  WiFi Analyzer. WPA Cracker is still a placeholder.
 - **Apps**: Flashlight (LEDs on/off), Clock (uptime), Diagnostics (live
   encoder/button/heap), About, SD (card status) and Battery (%/charge) are
   active; the other tools show "No tool yet".

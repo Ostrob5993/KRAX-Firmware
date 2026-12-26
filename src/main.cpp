@@ -9,12 +9,18 @@
 #include "encoder.h"
 #include "sdcard.h"
 #include "version.h"
+#include "badusb.h"
+#include "wifi_tools.h"
+#include <USB.h>
 
 Display display;
 static Power power;
 static Leds leds;
 static Encoder encoder;
 static SdCard sdcard;
+static BadUsb badUsb;
+static WifiTools wifiTools;
+static uint8_t wifiToolId = WT_NONE;
 
 // Hold duration to power off
 static const uint32_t LONG_PRESS_MS = 2000;
@@ -26,7 +32,7 @@ static const uint32_t APP_UPDATE_MS = 100;
 // Functional app kinds (others are placeholders until implemented).
 enum AppKind : uint8_t {
     APP_NONE = 0, APP_DIAG, APP_FLASHLIGHT, APP_SD, APP_BATTERY,
-    APP_CLOCK, APP_ABOUT, APP_LEDS
+    APP_CLOCK, APP_ABOUT, APP_LEDS, APP_BADUSB, APP_WIFI_TOOL
 };
 
 enum MenuId : uint8_t {
@@ -120,7 +126,11 @@ static void drawCurrentMenu() {
 static DeviceStatus currentStatus() {
     DeviceStatus st;
     st.sd = sdcard.mounted();
+#if ARDUINO_USB_MODE
     st.usb = HWCDC::isPlugged();
+#else
+    st.usb = (bool)USB;
+#endif
     st.charging = power.status().charging;
     st.battery = power.status().batteryPercent;
     return st;
@@ -192,12 +202,22 @@ static void enterApp(AppKind kind, const char *title) {
         leds.setAll(CRGB::White, 150);
     }
     lastAppUpdateMs = millis();
-    refreshApp(true);
+    if (kind == APP_BADUSB) {
+        badUsb.start();
+    } else if (kind == APP_WIFI_TOOL) {
+        wifiTools.start(wifiToolId);
+    } else {
+        refreshApp(true);
+    }
 }
 
 static void exitApp() {
     if (currentAppKind == APP_FLASHLIGHT) {
         leds.off();
+    } else if (currentAppKind == APP_BADUSB) {
+        badUsb.stop();
+    } else if (currentAppKind == APP_WIFI_TOOL) {
+        wifiTools.stop();
     }
     uiState = appReturnState;
     currentAppKind = APP_NONE;
@@ -240,6 +260,17 @@ static void openSelected() {
             APP_FLASHLIGHT, APP_SD, APP_BATTERY, APP_CLOCK, APP_ABOUT, APP_LEDS
         };
         enterApp(kSettingKinds[idx], kSettingsItems[idx]);
+    } else if (currentMenu == MENU_WIFI) {
+        static const uint8_t kTools[] = {
+            WT_DEAUTHER, WT_EVIL_PORTAL, WT_BEACON, WT_PROBE,
+            WT_PCAP, WT_CRACKER, WT_ANALYZER
+        };
+        if (idx >= 0 && idx < (int)(sizeof(kTools) / sizeof(kTools[0]))) {
+            wifiToolId = kTools[idx];
+            enterApp(APP_WIFI_TOOL, kMenus[MENU_WIFI].items[idx]);
+        }
+    } else if (currentMenu == MENU_USB && idx == 0) {
+        enterApp(APP_BADUSB, kUsbItems[0]);
     } else {
         enterApp(APP_NONE, kMenus[currentMenu].items[idx]);
     }
@@ -273,6 +304,7 @@ void setup() {
     encoder.begin();
 
     Serial.begin(115200);
+    badUsb.begin();
     Serial.printf("BOOT reason=%d wake=%d\n",
                   (int)esp_reset_reason(), (int)esp_sleep_get_wakeup_cause());
 
@@ -340,15 +372,31 @@ void loop() {
             menuCursor[currentMenu] = next;
             display.setMenuCursor(next);
         }
+    } else if (delta != 0 && uiState == UiState::APP) {
+        if (currentAppKind == APP_BADUSB) badUsb.onRotate(delta);
+        else if (currentAppKind == APP_WIFI_TOOL) wifiTools.onRotate(delta);
     }
 
-    // --- Center click: open the selected entry
+    // --- Center click: open the selected entry / tool action
     const uint32_t clicks = encoder.clickCount();
     if (clicks != lastClickCount) {
         lastClickCount = clicks;
         if (uiState != UiState::APP) {
             openSelected();
+        } else if (currentAppKind == APP_BADUSB) {
+            badUsb.onSelect();
+        } else if (currentAppKind == APP_WIFI_TOOL) {
+            wifiTools.onSelect();
         }
+    }
+
+    // --- Tool apps update/render
+    if (uiState == UiState::APP && currentAppKind == APP_BADUSB) {
+        badUsb.update();
+        if (badUsb.dirty()) badUsb.render();
+    } else if (uiState == UiState::APP && currentAppKind == APP_WIFI_TOOL) {
+        wifiTools.update();
+        if (wifiTools.dirty()) wifiTools.render();
     }
 
     // --- Live app refresh (Clock, Diagnostics)
