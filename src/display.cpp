@@ -1,5 +1,8 @@
 #include "display.h"
 #include "pins.h"
+#include "fonts/open_sans_14.h"
+#include "fonts/open_sans_18.h"
+#include "fonts/open_sans_32.h"
 #include <cstdio>
 #include <driver/gpio.h>
 
@@ -34,24 +37,13 @@ void Display::backlight(bool on) {
 
 void Display::showMessage(const char *msg) {
     tft.fillScreen(TFT_BLACK);
+    tft.loadFont(font_open_sans_32);
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(TFT_WHITE, TFT_BLACK);
-    tft.drawString(msg, tft.width() / 2, tft.height() / 2, 4);
+    // -5 px: optical centering of the ink (ignores font descender room).
+    tft.drawString(msg, tft.width() / 2, tft.height() / 2 - 5);
+    tft.unloadFont();
     tft.setTextDatum(TL_DATUM);
-}
-
-void Display::drawFooter(const char *hint) {
-    tft.fillRect(0, 148, 320, 22, TFT_DARKGREY);
-    tft.setTextDatum(TL_DATUM);
-    tft.setTextColor(TFT_WHITE, TFT_DARKGREY);
-    tft.drawString(hint, 6, 155, 1);
-}
-
-void Display::drawHeader(const char *title) {
-    tft.fillRect(0, 0, 320, 24, TFT_NAVY);
-    tft.setTextDatum(TL_DATUM);
-    tft.setTextColor(TFT_WHITE, TFT_NAVY);
-    tft.drawString(title, 8, 4, 2);
 }
 
 // ---------------------------------------------------------------------------
@@ -60,23 +52,35 @@ void Display::drawHeader(const char *title) {
 void Display::drawMainMenu(int cursor, const char *const *items, int count) {
     tft.fillScreen(TFT_BLACK);
 
-    drawHeader("KRAX");
-    tft.setTextDatum(TR_DATUM);
-    tft.setTextColor(TFT_CYAN, TFT_NAVY);
-    tft.drawString("Firmware beta", 312, 8, 1);
-    tft.setTextDatum(TL_DATUM);
+    // Header bar and title (18 px font).
+    tft.fillRect(0, 0, 320, 24, TFT_NAVY);
+    tft.loadFont(font_open_sans_18);
+    tft.setTextDatum(ML_DATUM);
+    tft.setTextColor(TFT_WHITE, TFT_NAVY);
+    tft.drawString("KRAX", 8, 12);
 
     for (int i = 0; i < count && i < 5; i++) {
-        const int y = 40 + i * 24;
+        const int y = 41 + i * 24;
         const bool sel = (i == cursor);
         if (sel) {
-            tft.fillRect(6, y - 3, 308, 22, TFT_BLUE);
+            tft.fillRect(6, y - 11, 308, 22, TFT_BLUE);
         }
         tft.setTextColor(sel ? TFT_WHITE : TFT_LIGHTGREY, sel ? TFT_BLUE : TFT_BLACK);
-        char line[40];
-        snprintf(line, sizeof(line), "%s %s", sel ? ">" : " ", items[i]);
-        tft.drawString(line, 14, y, 2);
+        tft.drawString(sel ? ">" : " ", 16, y);
+        tft.drawString(items[i], 36, y);
     }
 
-    drawFooter("Wheel=select  OK=open  Top=back  2s=off");
+    // Small text: subtitle and footer hint (14 px font).
+    tft.loadFont(font_open_sans_14);
+    tft.setTextDatum(MR_DATUM);
+    tft.setTextColor(TFT_CYAN, TFT_NAVY);
+    tft.drawString("Firmware beta", 312, 12);
+
+    tft.fillRect(0, 148, 320, 22, TFT_DARKGREY);
+    tft.setTextDatum(ML_DATUM);
+    tft.setTextColor(TFT_WHITE, TFT_DARKGREY);
+    tft.drawString("Wheel=select  OK=open  Top=back  2s=off", 8, 158);
+    tft.unloadFont();
+
+    tft.setTextDatum(TL_DATUM);
 }

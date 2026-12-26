@@ -18,6 +18,4 @@ public:
 
 private:
     TFT_eSPI tft;
-    void drawFooter(const char *hint);
-    void drawHeader(const char *title);
 };

@@ -6,9 +6,12 @@ step by step, one feature at a time. Official repo cloned in `../reference`
 
 ## Current state (minimal base)
 
-- **Power on / off**: short press on the top button (GPIO 6) wakes the device
-  from deep sleep; hold 2 s = clean power off (no text on screen).
+- **Power on / off**: `Powering on...` at boot, then main menu; hold the top
+  button (GPIO 6) 2 s -> `Powering off...` -> clean power off; short press
+  wakes the device from deep sleep.
 - **Display** ST7789: backlight latched LOW during boot (no flash on wake).
+- **Font**: Open Sans (OFL) anti-aliased smooth font, 3 sizes embedded in flash
+  (14 px hints, 18 px menu, 32 px power messages).
 - **Controls**: wheel (A/B in interrupt) = navigate, center click = OK,
   top button = back (long press = power off).
 - **Main menu**: minimal skeleton (single placeholder entry, no apps yet).
@@ -38,11 +41,13 @@ Monitor: `pio device monitor -p COM3 -b 115200 -d firmware`.
 | File | Role |
 |---|---|
 | `pins.h` | All pin definitions (no hardcoded pins elsewhere) |
-| `display.*` | ST7789 screen: backlight control, main menu |
+| `display.*` | ST7789 screen: backlight control, smooth font, main menu |
+| `fonts/` | Open Sans VLW headers (14/18/32 px) + `OFL.txt` license |
 | `power.*` | BQ25896 (I2C), deep sleep, wake on button |
 | `leds.*` | WS2813 x8 (FastLED) kept off |
 | `encoder.*` | Wheel (quadrature in ISR) + center click |
 | `main.cpp` | Boot, menu navigation, power off |
+| `tools/make_vlw_font.py` | Regenerates `src/fonts/*.h` (TTF -> VLW C array) |
 
 ## Project rules
 
