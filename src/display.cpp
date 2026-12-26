@@ -32,6 +32,14 @@ void Display::backlight(bool on) {
     digitalWrite(BOARD_TFT_BL, on ? HIGH : LOW);
 }
 
+void Display::showMessage(const char *msg) {
+    tft.fillScreen(TFT_BLACK);
+    tft.setTextDatum(MC_DATUM);
+    tft.setTextColor(TFT_WHITE, TFT_BLACK);
+    tft.drawString(msg, tft.width() / 2, tft.height() / 2, 4);
+    tft.setTextDatum(TL_DATUM);
+}
+
 void Display::drawFooter(const char *hint) {
     tft.fillRect(0, 148, 320, 22, TFT_DARKGREY);
     tft.setTextDatum(TL_DATUM);

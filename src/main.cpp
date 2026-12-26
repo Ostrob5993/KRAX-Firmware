@@ -69,6 +69,9 @@ void setup() {
     lastEncPos = encoder.position();
     lastClickCount = encoder.clickCount();
 
+    // Power-on message, then main menu
+    display.showMessage("Powering on...");
+    delay(800);
     display.drawMainMenu(menuCursor, kMenuItems, kMenuCount);
 }
 
@@ -92,11 +95,13 @@ void loop() {
 
     // Held for LONG_PRESS_MS: power off (global)
     if (userPressed && raw && (now - userPressStartMs) >= LONG_PRESS_MS) {
-        display.clear();
-        display.backlight(false);
+        display.showMessage("Powering off...");
         while (digitalRead(BOARD_BTN_USER) == LOW) {
             delay(10);
         }
+        delay(150); // let the message stay visible briefly
+        display.clear();
+        display.backlight(false);
         delay(20);
         power.enterDeepSleep(); // never returns
     }

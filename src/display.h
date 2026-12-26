@@ -10,6 +10,8 @@ public:
     void clear();
     // Turns the backlight on / off.
     void backlight(bool on);
+    // Shows a centered white message on black.
+    void showMessage(const char *msg);
 
     // Main menu: app list, cursor on the selected entry.
     void drawMainMenu(int cursor, const char *const *items, int count);
