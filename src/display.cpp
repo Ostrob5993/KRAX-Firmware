@@ -92,10 +92,10 @@ void Display::drawMainMenu(int cursor, const char *const *items, int count) {
     tft.fillRect(0, 0, 320, 24, TFT_NAVY);
     tft.setTextDatum(TL_DATUM);
     tft.setTextColor(TFT_WHITE, TFT_NAVY);
-    tft.drawString("T-EMBED HACK", 8, 4, 2);
+    tft.drawString("KRAX", 8, 4, 2);
     tft.setTextDatum(TR_DATUM);
     tft.setTextColor(TFT_CYAN, TFT_NAVY);
-    tft.drawString("beta", 312, 8, 1);
+    tft.drawString("Firmware beta", 312, 8, 1);
     tft.setTextDatum(TL_DATUM);
 
     // Liste des applications
