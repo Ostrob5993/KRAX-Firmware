@@ -272,21 +272,19 @@ void loop() {
         power.enterDeepSleep(); // never returns
     }
 
-    // --- Wheel rotation: move the cursor in menus
+    // --- Wheel rotation: move the cursor in menus (smooth animation)
     const int32_t pos = encoder.position();
     const int32_t delta = pos - lastEncPos;
     lastEncPos = pos;
     if (delta != 0) {
         if (uiState == UiState::MAIN) {
-            mainCursor += delta;
-            if (mainCursor < 0) mainCursor = 0;
-            if (mainCursor > kMainCount - 1) mainCursor = kMainCount - 1;
-            drawMain();
+            const int next = mainCursor + delta;
+            mainCursor = next < 0 ? 0 : (next > kMainCount - 1 ? kMainCount - 1 : next);
+            display.setMenuCursor(mainCursor);
         } else if (uiState == UiState::SETTINGS) {
-            settingsCursor += delta;
-            if (settingsCursor < 0) settingsCursor = 0;
-            if (settingsCursor > kSettingsCount - 1) settingsCursor = kSettingsCount - 1;
-            drawSettings();
+            const int next = settingsCursor + delta;
+            settingsCursor = next < 0 ? 0 : (next > kSettingsCount - 1 ? kSettingsCount - 1 : next);
+            display.setMenuCursor(settingsCursor);
         }
     }
 
@@ -317,6 +315,9 @@ void loop() {
         }
     }
 
+    // --- Smooth menu animation frame (75 Hz target)
+    display.updateMenuAnimation();
+
     // Let the IDLE task run (otherwise the watchdog reboots the board).
-    delay(2);
+    delay(display.menuAnimating() ? 1 : 2);
 }

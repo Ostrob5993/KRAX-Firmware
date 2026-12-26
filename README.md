@@ -1,11 +1,11 @@
-﻿# ABYSS - Firmware v0.2.0 (beta)
+﻿# ABYSS - Firmware v0.3.0 (beta)
 
 Beta firmware for the LilyGO T-Embed CC1101 Plus (ESP32-S3), kept simple:
 step by step, one feature at a time. Official repo cloned in `../reference`
 (read-only).
 
 Version scheme: `v0.x.y` beta (`src/version.h` is the source of truth). Bump
-the minor version (`v0.2.0` -> `v0.3.0`) for each published feature/fix, then
+the minor version (`v0.3.0` -> `v0.4.0`) for each published feature/fix, then
 tag `vX.Y.Z` and publish the GitHub release with the 4 `.bin` assets.
 
 ## Current state (minimal base)
@@ -19,6 +19,8 @@ tag `vX.Y.Z` and publish the GitHub release with the 4 `.bin` assets.
 - **Header status**: `SD` / `USB` labels shown only when detected (USB =
   PC host only, not a charger), plus 4 battery bars (25 / 50 / 75 / 100 %),
   green while charging.
+- **Smooth menu**: blue selection box slides between items with smoothstep
+  easing, partial redraws at a 75 Hz target cadence (13.3 ms/frame).
 - **Controls**: wheel (A/B in interrupt) = navigate, center click = OK,
   top button = back (long press = power off).
 - **Main menu**: 2-column grid with all apps: WiFi, BLE, CC1101, nRF24, NFC,
@@ -82,5 +84,6 @@ Monitor: `pio device monitor -p COM3 -b 115200 -d firmware`.
 1. Add apps one by one in the main menu (WiFi first, then CC1101, nRF24, IR,
    NFC, SD, audio, battery).
 2. Planned hardware upgrade: ESP32-C5 dual-band 5 GHz module (UART).
+
 
 

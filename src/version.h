@@ -2,4 +2,4 @@
 
 // Single source of truth for the firmware version (About screen).
 // Scheme: v0.x.y (beta). Bump minor for each published feature/fix.
-#define ABYSS_VERSION "v0.2.0"
+#define ABYSS_VERSION "v0.3.0"
