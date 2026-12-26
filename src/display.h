@@ -13,6 +13,14 @@ struct InputTestState {
     uint32_t userCount;
 };
 
+// Reseau Wi-Fi affiche dans la liste de l'application WiFi.
+struct WifiNetworkView {
+    char ssid[33];
+    int32_t rssi;
+};
+
+static const int WIFI_ROWS = 6; // lignes visibles dans la liste WiFi
+
 // Module d'affichage ST7789 (320x170) via TFT_eSPI.
 class Display {
 public:
@@ -22,9 +30,19 @@ public:
     void clear();
     // Allume / eteint le retroeclairage.
     void backlight(bool on);
+
     // Ecran de test des commandes (rotation, clic, bouton utilisateur).
     void drawInputTest(const InputTestState &s);
 
+    // Menu principal : liste d'applications, curseur sur l'element choisi.
+    void drawMainMenu(int cursor, const char *const *items, int count);
+
+    // Application WiFi
+    void drawWifiScanning(uint32_t elapsedS, uint8_t dots);
+    void drawWifiList(const WifiNetworkView *nets, int count, int sel, int topIndex);
+    void drawWifiMessage(const char *msg);
+
 private:
     TFT_eSPI tft;
+    void drawFooter(const char *hint);
 };

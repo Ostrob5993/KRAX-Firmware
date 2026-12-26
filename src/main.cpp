@@ -5,26 +5,40 @@
 #include "power.h"
 #include "leds.h"
 #include "encoder.h"
+#include "wifi_app.h"
 
-static Display display;
+Display display; // global : partage avec wifi_app
 static Power power;
 static Leds leds;
 static Encoder encoder;
+static WifiApp wifiApp;
 
 // Duree d'appui pour eteindre
 static const uint32_t LONG_PRESS_MS = 2000;
 // Anti-rebond des boutons
 static const uint32_t DEBOUNCE_MS = 20;
 
-// Etat du bouton utilisateur (anti-rebond, compteur, appui long)
+// Ecrans du firmware
+enum Screen { SCR_MENU, SCR_WIFI };
+static Screen screen = SCR_MENU;
+
+// Applications du menu principal (la premiere = WiFi)
+static const char *const kMenuItems[] = {"WiFi"};
+static const int kMenuCount = 1;
+static int menuCursor = 0;
+
+// Etat du bouton haut (anti-rebond, compteur, appui long)
 static bool userPressed = false;
 static uint32_t userLastChangeMs = 0;
 static uint32_t userPressStartMs = 0;
-static uint32_t userCount = 0;
+static bool backEvent = false;
+
+// Derniers etats connus de l'encodeur (pour detecter les evenements)
+static int32_t lastEncPos = 0;
+static uint32_t lastClickCount = 0;
 
 void setup() {
-    // Ne PAS liberer les verrous (retroeclairage) avant que l'ecran soit pret.
-    // Tout premier geste : retroeclairage eteint.
+    // Retroeclairage eteint en tout premier geste
     pinMode(BOARD_TFT_BL, OUTPUT);
     digitalWrite(BOARD_TFT_BL, LOW);
 
@@ -61,9 +75,11 @@ void setup() {
         delay(10);
     }
 
-    // Premier affichage de l'ecran de test
-    InputTestState init = {0, 0, 0, 0, false, 0, false, 0};
-    display.drawInputTest(init);
+    lastEncPos = encoder.position();
+    lastClickCount = encoder.clickCount();
+
+    // Ecran d'accueil : menu principal
+    display.drawMainMenu(menuCursor, kMenuItems, kMenuCount);
 }
 
 void loop() {
@@ -72,53 +88,78 @@ void loop() {
 
     uint32_t now = millis();
 
-    // Bouton utilisateur : anti-rebond (meme filtre que le clic central)
+    // --- Bouton haut : anti-rebond, retour au relachement, extinction en appui long
     const bool raw = (digitalRead(BOARD_BTN_USER) == LOW);
     if (raw != userPressed && (now - userLastChangeMs) >= DEBOUNCE_MS) {
         userLastChangeMs = now;
         userPressed = raw;
         if (raw) {
-            userCount++;
             userPressStartMs = now;
+        } else {
+            backEvent = true; // appui court : retour
         }
     }
 
-    // Ecran de test : on ne redessine que si quelque chose a change
-    static InputTestState last = {-1, 0, 0, 2, false, 0, false, 0};
-    InputTestState cur = {
-        encoder.position(),
-        encoder.countCW(),
-        encoder.countCCW(),
-        encoder.lastDirection(),
-        encoder.clickPressed(),
-        encoder.clickCount(),
-        userPressed,
-        userCount
-    };
-    if (cur.encPos != last.encPos || cur.encCw != last.encCw ||
-        cur.encCcw != last.encCcw || cur.encDir != last.encDir ||
-        cur.clickDown != last.clickDown || cur.clickCount != last.clickCount ||
-        cur.userDown != last.userDown || cur.userCount != last.userCount) {
-        display.drawInputTest(cur);
-        last = cur;
-        Serial.printf("ENC pos=%ld cw=%lu ccw=%lu dir=%d | clic=%d (%lu) | user=%d (%lu)\n",
-                      (long)cur.encPos, (unsigned long)cur.encCw, (unsigned long)cur.encCcw,
-                      (int)cur.encDir, (int)cur.clickDown, (unsigned long)cur.clickCount,
-                      (int)cur.userDown, (unsigned long)cur.userCount);
-    }
-
-    // Appui maintenu LONG_PRESS_MS sur le bouton utilisateur : extinction
+    // Appui maintenu LONG_PRESS_MS : extinction (globale, depuis n'importe quel ecran)
     if (userPressed && raw && (now - userPressStartMs) >= LONG_PRESS_MS) {
         display.clear();
         display.backlight(false);
-
-        // Attendre le relachement avant de dormir : le reveil se
-        // declenche sur niveau bas du bouton.
         while (digitalRead(BOARD_BTN_USER) == LOW) {
             delay(10);
         }
         delay(20);
         power.enterDeepSleep(); // ne rend jamais la main
+    }
+
+    bool dirty = false;
+
+    // --- Rotation de la molette
+    const int32_t pos = encoder.position();
+    const int32_t delta = pos - lastEncPos;
+    lastEncPos = pos;
+    if (delta != 0) {
+        if (screen == SCR_MENU) {
+            menuCursor += delta;
+            if (menuCursor < 0) menuCursor = 0;
+            if (menuCursor > kMenuCount - 1) menuCursor = kMenuCount - 1;
+            dirty = true;
+        } else {
+            wifiApp.onRotate(delta);
+        }
+    }
+
+    // --- Clic central : ouvrir l'application / rescan
+    const uint32_t clicks = encoder.clickCount();
+    if (clicks != lastClickCount) {
+        lastClickCount = clicks;
+        if (screen == SCR_MENU) {
+            if (menuCursor == 0) {
+                screen = SCR_WIFI;
+                wifiApp.enter();
+            }
+        } else {
+            wifiApp.onSelect();
+        }
+    }
+
+    // --- Retour (bouton haut, appui court)
+    if (backEvent) {
+        backEvent = false;
+        if (screen == SCR_WIFI) {
+            wifiApp.leave();
+            screen = SCR_MENU;
+            dirty = true;
+        }
+    }
+
+    // --- Affichage
+    if (screen == SCR_WIFI) {
+        wifiApp.update();
+        if (wifiApp.isDirty()) {
+            wifiApp.render();
+        }
+    } else if (dirty) {
+        display.drawMainMenu(menuCursor, kMenuItems, kMenuCount);
     }
 
     // Laisse tourner la tache IDLE (sinon le watchdog redemarre la carte).
