@@ -6,7 +6,36 @@
 
 bool Power::begin() {
     ready = ppm.init(Wire, BOARD_I2C_SDA, BOARD_I2C_SCL, BQ25896_SLAVE_ADDRESS);
+
+    // BQ27220 fuel gauge (I2C 0x55, same bus). Same init sequence as the
+    // LilyGO factory firmware.
+    gauge.begin();
+    gauge.setDefaultCapacity(1300);
+    delay(120);
+    gaugeReady = false;
+    for (uint8_t attempt = 0; attempt < 3 && !gaugeReady; attempt++) {
+        gaugeReady = gauge.init();
+        if (!gaugeReady) delay(120);
+    }
+    Serial.printf("POWER pmu=%d gauge=%d\n", (int)ready, (int)gaugeReady);
+
+    update();
     return ready;
+}
+
+void Power::update() {
+    if (ready) {
+        _status.vbus = ppm.isVbusIn();
+        const auto chg = ppm.chargeStatus();
+        _status.charging = (chg == XPowersPPM::CHARGE_STATE_PRE_CHARGE ||
+                            chg == XPowersPPM::CHARGE_STATE_FAST_CHARGE);
+    }
+    if (gaugeReady) {
+        const uint16_t soc = gauge.getStateOfCharge();
+        if (soc <= 100) {
+            _status.batteryPercent = (int)soc;
+        }
+    }
 }
 
 void Power::enterDeepSleep() {

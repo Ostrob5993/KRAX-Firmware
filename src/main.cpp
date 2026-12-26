@@ -7,11 +7,13 @@
 #include "power.h"
 #include "leds.h"
 #include "encoder.h"
+#include "sdcard.h"
 
 Display display;
 static Power power;
 static Leds leds;
 static Encoder encoder;
+static SdCard sdcard;
 
 // Hold duration to power off
 static const uint32_t LONG_PRESS_MS = 2000;
@@ -51,6 +53,7 @@ static int settingsCursor = 0;
 static int currentApp = -1;
 static const char *currentAppTitle = "";
 static uint32_t lastAppUpdateMs = 0;
+static uint32_t lastStatusPollMs = 0;
 static char lastLine1[64] = {0};
 static char lastLine2[64] = {0};
 static char lastLine3[64] = {0};
@@ -70,6 +73,20 @@ static void drawMain() {
 
 static void drawSettings() {
     display.drawMenu("Settings", settingsCursor, kSettingsItems, kSettingsCount, 1, kMenuHint);
+}
+
+static DeviceStatus currentStatus() {
+    DeviceStatus st;
+    st.sd = sdcard.mounted();
+    st.usb = HWCDC::isPlugged();
+    st.charging = power.status().charging;
+    st.battery = power.status().batteryPercent;
+    return st;
+}
+
+static void refreshStatus() {
+    power.update();
+    display.setStatus(currentStatus());
 }
 
 // Builds the 3 text lines for the current app; returns false for empty lines.
@@ -98,6 +115,17 @@ static void refreshApp(bool force) {
         snprintf(l1, sizeof(l1), "KRAX - Firmware beta");
         snprintf(l2, sizeof(l2), "T-Embed CC1101 Plus");
         snprintf(l3, sizeof(l3), "ESP32-S3 16MB flash 8MB PSRAM");
+    } else if (currentApp == APP_SD) {
+        snprintf(l1, sizeof(l1), sdcard.mounted() ? "Card detected" : "No card");
+        snprintf(l2, sizeof(l2), "Micro SD");
+    } else if (currentApp == APP_BATTERY) {
+        const PowerStatus &ps = power.status();
+        if (ps.batteryPercent >= 0) {
+            snprintf(l1, sizeof(l1), "%d%%", ps.batteryPercent);
+        } else {
+            snprintf(l1, sizeof(l1), "--%%");
+        }
+        snprintf(l2, sizeof(l2), ps.charging ? "Charging" : (ps.vbus ? "USB power" : "On battery"));
     } else {
         snprintf(l1, sizeof(l1), "No tool yet");
     }
@@ -200,10 +228,14 @@ void setup() {
     lastEncPos = encoder.position();
     lastClickCount = encoder.clickCount();
 
-    // Power-on message, then main menu
+    // Power-on message, then init status hardware while it is displayed
     display.showMessage("Powering on...");
+    power.begin();
+    sdcard.begin(display.spi());
+    refreshStatus();
     delay(800);
     drawMain();
+    lastStatusPollMs = millis();
 }
 
 void loop() {
@@ -271,6 +303,15 @@ void loop() {
         const uint32_t period = (currentApp == APP_CLOCK) ? 1000 : APP_UPDATE_MS;
         if (now - lastAppUpdateMs >= period) {
             lastAppUpdateMs = now;
+            refreshApp(false);
+        }
+    }
+
+    // --- Battery / USB / SD status poll (1 s)
+    if (now - lastStatusPollMs >= 1000) {
+        lastStatusPollMs = now;
+        refreshStatus();
+        if (uiState == UiState::APP && (currentApp == APP_BATTERY || currentApp == APP_SD)) {
             refreshApp(false);
         }
     }

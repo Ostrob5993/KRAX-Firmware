@@ -3,6 +3,7 @@
 #include "fonts/open_sans_14.h"
 #include "fonts/open_sans_18.h"
 #include "fonts/open_sans_32.h"
+#include <cstdio>
 #include <driver/gpio.h>
 
 bool Display::begin() {
@@ -28,6 +29,7 @@ bool Display::begin() {
 
 void Display::clear() {
     tft.fillScreen(TFT_BLACK);
+    _headerVisible = false;
 }
 
 void Display::backlight(bool on) {
@@ -36,6 +38,7 @@ void Display::backlight(bool on) {
 
 void Display::showMessage(const char *msg) {
     tft.fillScreen(TFT_BLACK);
+    _headerVisible = false;
     tft.loadFont(font_open_sans_32);
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(TFT_WHITE, TFT_BLACK);
@@ -43,6 +46,61 @@ void Display::showMessage(const char *msg) {
     tft.drawString(msg, tft.width() / 2, tft.height() / 2 - 5);
     tft.unloadFont();
     tft.setTextDatum(TL_DATUM);
+}
+
+// ---------------------------------------------------------------------------
+// Top-right status: SD / USB labels, battery icon + percent.
+// Requires the 14 px font to be loaded. Background is TFT_NAVY.
+// ---------------------------------------------------------------------------
+void Display::drawStatusIcons() {
+    const uint16_t bg = TFT_NAVY;
+    const uint16_t on = TFT_WHITE;
+    const uint16_t off = TFT_DARKGREY;
+
+    // SD and USB labels: white = detected, grey = not detected.
+    tft.setTextDatum(MR_DATUM);
+    tft.setTextColor(_status.sd ? on : off, bg);
+    tft.drawString("SD", 205, 12);
+    tft.setTextColor(_status.usb ? on : off, bg);
+    tft.drawString("USB", 241, 12);
+
+    // Battery icon (20x10 body + 2x4 terminal).
+    const bool known = (_status.battery >= 0);
+    const int pct = known ? (_status.battery > 100 ? 100 : _status.battery) : 0;
+    const uint16_t battCol = known ? on : off;
+    tft.drawRect(250, 7, 20, 10, battCol);
+    tft.fillRect(270, 10, 2, 4, battCol);
+    if (known) {
+        const int fillW = (16 * pct + 50) / 100;
+        if (fillW > 0) {
+            tft.fillRect(252, 9, fillW, 6, _status.charging ? TFT_GREEN : TFT_WHITE);
+        }
+    }
+
+    // Percent text, right aligned.
+    char pctText[8];
+    if (known) {
+        snprintf(pctText, sizeof(pctText), "%d%%", pct);
+    } else {
+        snprintf(pctText, sizeof(pctText), "--%%");
+    }
+    tft.setTextColor(known ? on : TFT_LIGHTGREY, bg);
+    tft.drawString(pctText, 312, 12);
+}
+
+void Display::setStatus(const DeviceStatus &status) {
+    if (_status.sd == status.sd && _status.usb == status.usb &&
+        _status.charging == status.charging && _status.battery == status.battery) {
+        return;
+    }
+    _status = status;
+    if (!_headerVisible) return;
+
+    // Refresh only the right part of the header bar.
+    tft.fillRect(150, 0, 170, 24, TFT_NAVY);
+    tft.loadFont(font_open_sans_14);
+    drawStatusIcons();
+    tft.unloadFont();
 }
 
 // ---------------------------------------------------------------------------
@@ -77,11 +135,9 @@ void Display::drawMenu(const char *title, int cursor, const char *const *items,
         tft.drawString(items[i], x + 30, y);
     }
 
-    // Small text: subtitle and footer hint (14 px font).
+    // Small text: status icons and footer hint (14 px font).
     tft.loadFont(font_open_sans_14);
-    tft.setTextDatum(MR_DATUM);
-    tft.setTextColor(TFT_CYAN, TFT_NAVY);
-    tft.drawString("Firmware beta", 312, 12);
+    drawStatusIcons();
 
     tft.fillRect(0, 148, 320, 22, TFT_DARKGREY);
     tft.setTextDatum(ML_DATUM);
@@ -90,6 +146,7 @@ void Display::drawMenu(const char *title, int cursor, const char *const *items,
     tft.unloadFont();
 
     tft.setTextDatum(TL_DATUM);
+    _headerVisible = true;
 }
 
 // ---------------------------------------------------------------------------
@@ -113,11 +170,9 @@ void Display::drawApp(const char *title, const char *line1, const char *line2,
         tft.drawString(lines[i], 14, 54 + i * 28);
     }
 
-    // Small text: subtitle and footer hint (14 px font).
+    // Small text: status icons and footer hint (14 px font).
     tft.loadFont(font_open_sans_14);
-    tft.setTextDatum(MR_DATUM);
-    tft.setTextColor(TFT_CYAN, TFT_NAVY);
-    tft.drawString("Firmware beta", 312, 12);
+    drawStatusIcons();
 
     tft.fillRect(0, 148, 320, 22, TFT_DARKGREY);
     tft.setTextDatum(ML_DATUM);
@@ -126,4 +181,5 @@ void Display::drawApp(const char *title, const char *line1, const char *line2,
     tft.unloadFont();
 
     tft.setTextDatum(TL_DATUM);
+    _headerVisible = true;
 }

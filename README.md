@@ -12,13 +12,16 @@ step by step, one feature at a time. Official repo cloned in `../reference`
 - **Display** ST7789: backlight latched LOW during boot (no flash on wake).
 - **Font**: Open Sans (OFL) anti-aliased smooth font, 3 sizes embedded in flash
   (14 px hints, 18 px menu, 32 px power messages).
+- **Header status**: `SD` / `USB` labels (white = detected, grey = absent)
+  and battery icon + percent (interior turns green while charging).
 - **Controls**: wheel (A/B in interrupt) = navigate, center click = OK,
   top button = back (long press = power off).
 - **Main menu**: 2-column grid with all apps: WiFi, BLE, CC1101, nRF24, NFC,
   IR, Audio, LEDs, Diagnostics, Settings.
 - **Settings submenu**: Flashlight, SD, Battery, Clock, About.
 - **Apps**: Flashlight (LEDs on/off), Clock (uptime), Diagnostics (live
-  encoder/button/heap) and About are active; the others show "No tool yet".
+  encoder/button/heap), About, SD (card status) and Battery (%/charge) are
+  active; the others show "No tool yet".
 - **WS2812 LEDs**: turned off cleanly at boot.
 
 ## Flash in one click
@@ -47,7 +50,8 @@ Monitor: `pio device monitor -p COM3 -b 115200 -d firmware`.
 | `pins.h` | All pin definitions (no hardcoded pins elsewhere) |
 | `display.*` | ST7789 screen: backlight control, smooth font, main menu |
 | `fonts/` | Open Sans VLW headers (14/18/32 px) + `OFL.txt` license |
-| `power.*` | BQ25896 (I2C), deep sleep, wake on button |
+| `power.*` | BQ25896 + BQ27220 (I2C), battery status, deep sleep |
+| `sdcard.*` | Micro SD mount/detection on shared SPI |
 | `leds.*` | WS2813 x8 (FastLED) kept off |
 | `encoder.*` | Wheel (quadrature in ISR) + center click |
 | `main.cpp` | Boot, menu navigation, power off |
