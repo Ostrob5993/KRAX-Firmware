@@ -2,7 +2,7 @@
 #include "pins.h"
 
 bool Display::begin() {
-    // Retroechairage eteint pendant l'init et le nettoyage : masque les
+    // Retroeclairage eteint pendant l'init et le nettoyage : masque les
     // residus de GRAM (motif officiel du factory).
     pinMode(BOARD_TFT_BL, OUTPUT);
     digitalWrite(BOARD_TFT_BL, LOW);
@@ -17,12 +17,7 @@ bool Display::begin() {
     return true; // TFT_eSPI ne fournit pas de code d'erreur exploitable ici
 }
 
-void Display::showTestPassed() {
-    tft.fillScreen(TFT_BLACK);
-    drawCentered("Test reussi", TFT_WHITE, 4);
-}
-
-void Display::showWaiting(const char *msg) {
+void Display::showMessage(const char *msg) {
     tft.fillScreen(TFT_BLACK);
     drawCentered(msg, TFT_WHITE, 2);
 }

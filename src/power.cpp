@@ -8,20 +8,6 @@ bool Power::begin() {
     return ready;
 }
 
-bool Power::isUsbPowered() {
-    if (!ready) {
-        return false;
-    }
-    return ppm.isVbusIn();
-}
-
-void Power::shutdown() {
-    if (!ready) {
-        return;
-    }
-    ppm.shutdown();
-}
-
 void Power::enterDeepSleep() {
     // Coupe l'alimentation des peripheriques (CC1101, nRF24, WS2812, SD...)
     digitalWrite(BOARD_PWR_EN, LOW);
