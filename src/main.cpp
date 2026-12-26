@@ -8,6 +8,7 @@
 #include "leds.h"
 #include "encoder.h"
 #include "sdcard.h"
+#include "version.h"
 
 Display display;
 static Power power;
@@ -112,7 +113,7 @@ static void refreshApp(bool force) {
         snprintf(l2, sizeof(l2), "Uptime since boot");
         snprintf(l3, sizeof(l3), "No RTC");
     } else if (currentApp == APP_ABOUT) {
-        snprintf(l1, sizeof(l1), "KRAX - Firmware beta");
+        snprintf(l1, sizeof(l1), "KRAX - Firmware %s", KRAX_VERSION);
         snprintf(l2, sizeof(l2), "T-Embed CC1101 Plus");
         snprintf(l3, sizeof(l3), "ESP32-S3 16MB flash 8MB PSRAM");
     } else if (currentApp == APP_SD) {

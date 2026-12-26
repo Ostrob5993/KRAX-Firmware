@@ -1,8 +1,12 @@
-# KRAX - Firmware
+# KRAX - Firmware v0.1.0 (beta)
 
 Beta firmware for the LilyGO T-Embed CC1101 Plus (ESP32-S3), kept simple:
 step by step, one feature at a time. Official repo cloned in `../reference`
 (read-only).
+
+Version scheme: `v0.x.y` beta (`src/version.h` is the source of truth). Bump
+the minor version (`v0.1.0` -> `v0.2.0`) for each published feature/fix, then
+tag `vX.Y.Z` and publish the GitHub release with the 4 `.bin` assets.
 
 ## Current state (minimal base)
 
