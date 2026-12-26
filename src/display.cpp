@@ -3,7 +3,6 @@
 #include "fonts/open_sans_14.h"
 #include "fonts/open_sans_18.h"
 #include "fonts/open_sans_32.h"
-#include <cstdio>
 #include <driver/gpio.h>
 
 bool Display::begin() {
@@ -47,9 +46,10 @@ void Display::showMessage(const char *msg) {
 }
 
 // ---------------------------------------------------------------------------
-// Main menu
+// Menu screen (main menu in 2 columns, Settings in 1 column)
 // ---------------------------------------------------------------------------
-void Display::drawMainMenu(int cursor, const char *const *items, int count) {
+void Display::drawMenu(const char *title, int cursor, const char *const *items,
+                       int count, int columns, const char *hint) {
     tft.fillScreen(TFT_BLACK);
 
     // Header bar and title (18 px font).
@@ -57,17 +57,24 @@ void Display::drawMainMenu(int cursor, const char *const *items, int count) {
     tft.loadFont(font_open_sans_18);
     tft.setTextDatum(ML_DATUM);
     tft.setTextColor(TFT_WHITE, TFT_NAVY);
-    tft.drawString("KRAX", 8, 12);
+    tft.drawString(title, 8, 12);
 
-    for (int i = 0; i < count && i < 5; i++) {
-        const int y = 41 + i * 24;
+    const int cols = (columns >= 2) ? 2 : 1;
+    const int maxRows = 5;
+    const int maxItems = cols * maxRows;
+    for (int i = 0; i < count && i < maxItems; i++) {
+        const int col = (cols == 2) ? (i / maxRows) : 0;
+        const int row = (cols == 2) ? (i % maxRows) : i;
+        const int y = 41 + row * 24;
+        const int x = (cols == 2) ? (6 + col * 156) : 6;
+        const int w = (cols == 2) ? 152 : 308;
         const bool sel = (i == cursor);
         if (sel) {
-            tft.fillRect(6, y - 11, 308, 22, TFT_BLUE);
+            tft.fillRect(x, y - 11, w, 22, TFT_BLUE);
         }
         tft.setTextColor(sel ? TFT_WHITE : TFT_LIGHTGREY, sel ? TFT_BLUE : TFT_BLACK);
-        tft.drawString(sel ? ">" : " ", 16, y);
-        tft.drawString(items[i], 36, y);
+        tft.drawString(sel ? ">" : " ", x + 10, y);
+        tft.drawString(items[i], x + 30, y);
     }
 
     // Small text: subtitle and footer hint (14 px font).
@@ -79,7 +86,43 @@ void Display::drawMainMenu(int cursor, const char *const *items, int count) {
     tft.fillRect(0, 148, 320, 22, TFT_DARKGREY);
     tft.setTextDatum(ML_DATUM);
     tft.setTextColor(TFT_WHITE, TFT_DARKGREY);
-    tft.drawString("Wheel=select  OK=open  Top=back  2s=off", 8, 158);
+    tft.drawString(hint, 8, 158);
+    tft.unloadFont();
+
+    tft.setTextDatum(TL_DATUM);
+}
+
+// ---------------------------------------------------------------------------
+// App screen
+// ---------------------------------------------------------------------------
+void Display::drawApp(const char *title, const char *line1, const char *line2,
+                      const char *line3, const char *hint) {
+    tft.fillScreen(TFT_BLACK);
+
+    // Header bar and title (18 px font).
+    tft.fillRect(0, 0, 320, 24, TFT_NAVY);
+    tft.loadFont(font_open_sans_18);
+    tft.setTextDatum(ML_DATUM);
+    tft.setTextColor(TFT_WHITE, TFT_NAVY);
+    tft.drawString(title, 8, 12);
+
+    const char *lines[3] = {line1, line2, line3};
+    for (int i = 0; i < 3; i++) {
+        if (!lines[i]) continue;
+        tft.setTextColor(i == 0 ? TFT_WHITE : TFT_LIGHTGREY, TFT_BLACK);
+        tft.drawString(lines[i], 14, 54 + i * 28);
+    }
+
+    // Small text: subtitle and footer hint (14 px font).
+    tft.loadFont(font_open_sans_14);
+    tft.setTextDatum(MR_DATUM);
+    tft.setTextColor(TFT_CYAN, TFT_NAVY);
+    tft.drawString("Firmware beta", 312, 12);
+
+    tft.fillRect(0, 148, 320, 22, TFT_DARKGREY);
+    tft.setTextDatum(ML_DATUM);
+    tft.setTextColor(TFT_WHITE, TFT_DARKGREY);
+    tft.drawString(hint, 8, 158);
     tft.unloadFont();
 
     tft.setTextDatum(TL_DATUM);

@@ -11,6 +11,12 @@ void Leds::update() {
     // Nothing yet
 }
 
+void Leds::setAll(CRGB color, uint8_t brightness) {
+    FastLED.setBrightness(brightness);
+    fill_solid(_leds, BOARD_WS2812_NUM, color);
+    FastLED.show();
+}
+
 void Leds::off() {
     fill_solid(_leds, BOARD_WS2812_NUM, CRGB::Black);
     FastLED.show();

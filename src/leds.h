@@ -9,6 +9,8 @@ public:
     void begin();
     // Placeholder for future effects; nothing to do for now.
     void update();
+    // Sets all LEDs to the same color and brightness.
+    void setAll(CRGB color, uint8_t brightness);
     // Redraws all LEDs as off (after power restore).
     void off();
 

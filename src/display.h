@@ -13,8 +13,12 @@ public:
     // Shows a centered white message on black.
     void showMessage(const char *msg);
 
-    // Main menu: app list, cursor on the selected entry.
-    void drawMainMenu(int cursor, const char *const *items, int count);
+    // Menu screen: 1 column or 2 columns (2 columns = 5 rows x 2, 10 items max).
+    void drawMenu(const char *title, int cursor, const char *const *items,
+                  int count, int columns, const char *hint);
+    // App screen: header title, up to 3 body lines, footer hint.
+    void drawApp(const char *title, const char *line1, const char *line2,
+                 const char *line3, const char *hint);
 
 private:
     TFT_eSPI tft;

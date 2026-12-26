@@ -14,7 +14,11 @@ step by step, one feature at a time. Official repo cloned in `../reference`
   (14 px hints, 18 px menu, 32 px power messages).
 - **Controls**: wheel (A/B in interrupt) = navigate, center click = OK,
   top button = back (long press = power off).
-- **Main menu**: minimal skeleton (single placeholder entry, no apps yet).
+- **Main menu**: 2-column grid with all apps: WiFi, BLE, CC1101, nRF24, NFC,
+  IR, Audio, LEDs, Diagnostics, Settings.
+- **Settings submenu**: Flashlight, SD, Battery, Clock, About.
+- **Apps**: Flashlight (LEDs on/off), Clock (uptime), Diagnostics (live
+  encoder/button/heap) and About are active; the others show "No tool yet".
 - **WS2812 LEDs**: turned off cleanly at boot.
 
 ## Flash in one click
