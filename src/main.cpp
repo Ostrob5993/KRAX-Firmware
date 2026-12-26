@@ -12,6 +12,11 @@ static Leds leds;
 static const uint32_t LONG_PRESS_MS = 2000;
 
 void setup() {
+    // Tout premier geste : retroeclairage eteint, pour ne jamais montrer
+    // la GRAM de l'encienne session ni les residus d'initialisation.
+    pinMode(BOARD_TFT_BL, OUTPUT);
+    digitalWrite(BOARD_TFT_BL, LOW);
+
     // CS des peripheriques SPI partages a HIGH, PUIS alimentation (AGENTS.md)
     pinMode(BOARD_TFT_CS, OUTPUT);
     digitalWrite(BOARD_TFT_CS, HIGH);
@@ -24,18 +29,19 @@ void setup() {
     pinMode(BOARD_PWR_EN, OUTPUT);
     digitalWrite(BOARD_PWR_EN, HIGH);
 
+    // Ecran initialise en premier : noir propre, puis retroeclairage rallume
+    display.begin();
+
     // Les WS2812 sont alimentees par BOARD_PWR_EN : les eteindre proprement
     // des que possible, sinon elles affichent des couleurs aleatoires.
     leds.begin();
 
-    Serial.begin(115200);
-    delay(100);
-    Serial.printf("BOOT reason=%d wake=%d\n",
-                  (int)esp_reset_reason(), (int)esp_sleep_get_wakeup_cause());
-
-    display.begin();
     pinMode(BOARD_BTN_USER, INPUT_PULLUP);
     power.begin(); // suivi batterie (non bloquant)
+
+    Serial.begin(115200);
+    Serial.printf("BOOT reason=%d wake=%d\n",
+                  (int)esp_reset_reason(), (int)esp_sleep_get_wakeup_cause());
 
     // Au reveil par le bouton, celui-ci est encore enfonce : attendre qu'il
     // soit relache avant d'armer la detection d'appui long.
@@ -59,9 +65,12 @@ void loop() {
     }
 
     if (buttonPressed) {
-        // Appui maintenu LONG_PRESS_MS : extinction
+        // Appui maintenu LONG_PRESS_MS : extinction (sans texte)
         if (low && now - pressStartMs >= LONG_PRESS_MS) {
-            display.showMessage("Extinction...");
+            // Vide la GRAM puis eteint le retroeclairage : l'ecran s'eteint
+            // proprement et rien n'est visible au rallumage.
+            display.clear();
+            display.backlight(false);
             Serial.println("Extinction...");
 
             // Attendre le relachement AVANT d'armer le reveil : celui-ci se
@@ -72,7 +81,6 @@ void loop() {
             }
             delay(20); // anti-rebond au relachement
 
-            display.backlight(false);
             power.enterDeepSleep(); // ne rend jamais la main
         }
         if (!low) {

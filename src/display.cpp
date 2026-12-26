@@ -17,17 +17,10 @@ bool Display::begin() {
     return true; // TFT_eSPI ne fournit pas de code d'erreur exploitable ici
 }
 
-void Display::showMessage(const char *msg) {
+void Display::clear() {
     tft.fillScreen(TFT_BLACK);
-    drawCentered(msg, TFT_WHITE, 2);
 }
 
 void Display::backlight(bool on) {
     digitalWrite(BOARD_TFT_BL, on ? HIGH : LOW);
-}
-
-void Display::drawCentered(const char *msg, uint32_t color, uint8_t font) {
-    tft.setTextColor(color);
-    tft.setTextDatum(MC_DATUM);
-    tft.drawString(msg, tft.width() / 2, tft.height() / 2, font);
 }
