@@ -29,6 +29,14 @@ tag `vX.Y.Z` and publish the GitHub release with the 4 `.bin` assets.
   active; the others show "No tool yet".
 - **WS2812 LEDs**: turned off cleanly at boot.
 
+## Preview
+
+| Main menu | Settings |
+|:---:|:---:|
+| ![Main menu](web/screens/main-menu.png) | ![Settings](web/screens/settings.png) |
+| **About** | **Diagnostics** |
+| ![About](web/screens/about.png) | ![Diagnostics](web/screens/diagnostics.png) |
+
 ## Flash in one click
 
 Open the web flasher in **Chrome or Edge (desktop)**:

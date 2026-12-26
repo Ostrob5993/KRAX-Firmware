@@ -39,6 +39,17 @@
   p { margin: 0; font-size: 14px; line-height: 1.55; color: #9e9e9e; max-width: 540px; }
   a { color: #fff; text-underline-offset: 3px; }
   a:hover { color: #bdbdbd; }
+  .previews {
+    margin-top: 20px; width: 100%; max-width: 656px;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;
+  }
+  figure { margin: 0; }
+  .previews img {
+    display: block; width: 100%; height: auto; aspect-ratio: 320 / 170;
+    border: 1px solid #2a2a2a; background: #000; image-rendering: pixelated;
+  }
+  figcaption { margin-top: 6px; font-size: 13px; color: #9e9e9e; }
+  @media (max-width: 560px) { .previews { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -51,5 +62,11 @@
   </esp-web-install-button>
   <p>Plug the T-Embed CC1101 Plus via USB-C, close any serial monitor, click Install.</p>
   <p><a href="https://github.com/abyss-firmware/ABYSS-Firmware/releases/download/v0.1.0/abyss-firmware.bin">Manual download</a></p>
+  <div class="previews">
+    <figure><img src="screens/main-menu.png" width="320" height="170" alt="ABYSS main menu" loading="lazy"><figcaption>Main menu</figcaption></figure>
+    <figure><img src="screens/settings.png" width="320" height="170" alt="ABYSS Settings" loading="lazy"><figcaption>Settings</figcaption></figure>
+    <figure><img src="screens/about.png" width="320" height="170" alt="ABYSS About" loading="lazy"><figcaption>About</figcaption></figure>
+    <figure><img src="screens/diagnostics.png" width="320" height="170" alt="ABYSS Diagnostics" loading="lazy"><figcaption>Diagnostics</figcaption></figure>
+  </div>
 </body>
 </html>
