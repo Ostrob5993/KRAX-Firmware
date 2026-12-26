@@ -23,18 +23,18 @@ static const uint32_t DEBOUNCE_MS = 20;
 // Refresh period for live apps (Clock, Diagnostics)
 static const uint32_t APP_UPDATE_MS = 100;
 
-// App ids: main menu indices 0..7, Settings = 8, Settings apps 9..14.
+// App ids: main menu indices 0..6, Settings = 7, Settings apps 8..13.
 enum AppId : uint8_t {
     APP_WIFI = 0, APP_BLE, APP_CC1101, APP_NRF24, APP_NFC,
-    APP_IR, APP_AUDIO, APP_DIAG, APP_SETTINGS,
+    APP_IR, APP_DIAG, APP_SETTINGS,
     APP_FLASHLIGHT, APP_SD, APP_BATTERY, APP_CLOCK, APP_ABOUT, APP_LEDS
 };
 
 static const char *const kMainItems[] = {
     "WiFi", "BLE", "CC1101", "nRF24", "NFC",
-    "IR", "Audio", "Diagnostics", "Settings"
+    "IR", "Diagnostics", "Settings"
 };
-static const int kMainCount = 9;
+static const int kMainCount = 8;
 
 static const char *const kSettingsItems[] = {
     "Flashlight", "SD", "Battery", "Clock", "About", "LEDs"
