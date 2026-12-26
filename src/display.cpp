@@ -1,5 +1,6 @@
 #include "display.h"
 #include "pins.h"
+#include <driver/gpio.h>
 
 bool Display::begin() {
     // Retroeclairage eteint pendant l'init et le nettoyage : masque les
@@ -13,7 +14,10 @@ bool Display::begin() {
     tft.setRotation(3);
     tft.fillScreen(TFT_BLACK);
 
+    // Libere le verrou pose avant le deep sleep (broche figee LOW) puis
+    // rallume le retroeclairage : l'ecran est deja noir propre.
     digitalWrite(BOARD_TFT_BL, HIGH);
+    gpio_hold_dis(static_cast<gpio_num_t>(BOARD_TFT_BL));
     return true; // TFT_eSPI ne fournit pas de code d'erreur exploitable ici
 }
 

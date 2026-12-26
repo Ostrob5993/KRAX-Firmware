@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <driver/gpio.h>
 #include "pins.h"
 #include "display.h"
 #include "power.h"
@@ -12,8 +13,11 @@ static Leds leds;
 static const uint32_t LONG_PRESS_MS = 2000;
 
 void setup() {
+    // Fin du verrouillage deep sleep de la session precedente
+    gpio_deep_sleep_hold_dis();
+
     // Tout premier geste : retroeclairage eteint, pour ne jamais montrer
-    // la GRAM de l'encienne session ni les residus d'initialisation.
+    // la GRAM de l'ancienne session ni les residus d'initialisation.
     pinMode(BOARD_TFT_BL, OUTPUT);
     digitalWrite(BOARD_TFT_BL, LOW);
 
@@ -28,6 +32,7 @@ void setup() {
     digitalWrite(BOARD_NRF24_CS, HIGH);
     pinMode(BOARD_PWR_EN, OUTPUT);
     digitalWrite(BOARD_PWR_EN, HIGH);
+    gpio_hold_dis(static_cast<gpio_num_t>(BOARD_PWR_EN));
 
     // Ecran initialise en premier : noir propre, puis retroeclairage rallume
     display.begin();
