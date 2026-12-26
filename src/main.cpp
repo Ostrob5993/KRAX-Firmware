@@ -23,35 +23,79 @@ static const uint32_t DEBOUNCE_MS = 20;
 // Refresh period for live apps (Clock, Diagnostics)
 static const uint32_t APP_UPDATE_MS = 100;
 
-// App ids: main menu indices 0..6, Settings = 7, Settings apps 8..13.
-enum AppId : uint8_t {
-    APP_WIFI = 0, APP_BLE, APP_CC1101, APP_NRF24, APP_NFC,
-    APP_IR, APP_DIAG, APP_SETTINGS,
-    APP_FLASHLIGHT, APP_SD, APP_BATTERY, APP_CLOCK, APP_ABOUT, APP_LEDS
+// Functional app kinds (others are placeholders until implemented).
+enum AppKind : uint8_t {
+    APP_NONE = 0, APP_DIAG, APP_FLASHLIGHT, APP_SD, APP_BATTERY,
+    APP_CLOCK, APP_ABOUT, APP_LEDS
+};
+
+enum MenuId : uint8_t {
+    MENU_MAIN = 0, MENU_WIFI, MENU_BLE, MENU_CC1101, MENU_NRF24,
+    MENU_NFC, MENU_IR, MENU_USB, MENU_SETTINGS, MENU_COUNT
+};
+
+struct MenuDef {
+    const char *title;
+    const char *const *items;
+    int count;
+    const char *hint;
 };
 
 static const char *const kMainItems[] = {
     "WiFi", "BLE", "CC1101", "nRF24", "NFC",
-    "IR", "Diagnostics", "Settings"
+    "IR", "USB", "Diagnostics", "Settings"
 };
-static const int kMainCount = 8;
-
+static const char *const kWifiItems[] = {
+    "Deauther", "Evil Portal", "Beacon Spam", "Probe Sniff",
+    "PCAP Sniff", "WPA Cracker", "WiFi Analyzer"
+};
+static const char *const kBleItems[] = {
+    "BLE Scanner", "BLE Spam", "BadBT", "BLE Logger"
+};
+static const char *const kCc1101Items[] = {
+    "Capture", "Replay", "Freq Analyzer", "Jammer", "Brute Force"
+};
+static const char *const kNrfItems[] = {
+    "MouseJack", "nRF Sniffer", "2.4G Spectrum", "nRF Jammer"
+};
+static const char *const kNfcItems[] = {
+    "NFC Reader", "MIFARE Dump", "MIFARE Clone",
+    "NFC Emulator", "EMV Reader", "NTAG Editor"
+};
+static const char *const kIrItems[] = {
+    "IR Remote", "IR Learn", "IR Replay", "IR Decoder"
+};
+static const char *const kUsbItems[] = {
+    "BadUSB", "USB Mouse", "USB Storage"
+};
 static const char *const kSettingsItems[] = {
     "Flashlight", "SD", "Battery", "Clock", "About", "LEDs"
 };
-static const int kSettingsCount = 6;
 
 static const char *const kMainHint = "Wheel=select  OK=open  2s=off";
 static const char *const kMenuHint = "Wheel=select  OK=open  Top=back";
 static const char *const kAppHint = "Top=back";
 
-enum class UiState : uint8_t { MAIN, SETTINGS, APP };
+static const MenuDef kMenus[MENU_COUNT] = {
+    {"ABYSS", kMainItems, (int)(sizeof(kMainItems) / sizeof(kMainItems[0])), kMainHint},
+    {"WiFi", kWifiItems, (int)(sizeof(kWifiItems) / sizeof(kWifiItems[0])), kMenuHint},
+    {"BLE", kBleItems, (int)(sizeof(kBleItems) / sizeof(kBleItems[0])), kMenuHint},
+    {"CC1101", kCc1101Items, (int)(sizeof(kCc1101Items) / sizeof(kCc1101Items[0])), kMenuHint},
+    {"nRF24", kNrfItems, (int)(sizeof(kNrfItems) / sizeof(kNrfItems[0])), kMenuHint},
+    {"NFC", kNfcItems, (int)(sizeof(kNfcItems) / sizeof(kNfcItems[0])), kMenuHint},
+    {"IR", kIrItems, (int)(sizeof(kIrItems) / sizeof(kIrItems[0])), kMenuHint},
+    {"USB", kUsbItems, (int)(sizeof(kUsbItems) / sizeof(kUsbItems[0])), kMenuHint},
+    {"Settings", kSettingsItems, (int)(sizeof(kSettingsItems) / sizeof(kSettingsItems[0])), kMenuHint},
+};
+
+enum class UiState : uint8_t { MAIN, SUB, APP };
 
 static UiState uiState = UiState::MAIN;
-static UiState appParent = UiState::MAIN;
-static int mainCursor = 0;
-static int settingsCursor = 0;
-static int currentApp = -1;
+static UiState appReturnState = UiState::MAIN;
+static MenuId currentMenu = MENU_MAIN;
+static int menuCursor[MENU_COUNT] = {0};
+
+static AppKind currentAppKind = APP_NONE;
 static const char *currentAppTitle = "";
 static uint32_t lastAppUpdateMs = 0;
 static uint32_t lastStatusPollMs = 0;
@@ -68,12 +112,9 @@ static uint32_t userPressStartMs = 0;
 static int32_t lastEncPos = 0;
 static uint32_t lastClickCount = 0;
 
-static void drawMain() {
-    display.drawMenu("ABYSS", mainCursor, kMainItems, kMainCount, 2, kMainHint);
-}
-
-static void drawSettings() {
-    display.drawMenu("Settings", settingsCursor, kSettingsItems, kSettingsCount, 2, kMenuHint);
+static void drawCurrentMenu() {
+    const MenuDef &m = kMenus[currentMenu];
+    display.drawMenu(m.title, menuCursor[currentMenu], m.items, m.count, 2, m.hint);
 }
 
 static DeviceStatus currentStatus() {
@@ -90,36 +131,36 @@ static void refreshStatus() {
     display.setStatus(currentStatus());
 }
 
-// Builds the 3 text lines for the current app; returns false for empty lines.
+// Builds the 3 text lines for the current app.
 static void refreshApp(bool force) {
     char l1[64] = {0};
     char l2[64] = {0};
     char l3[64] = {0};
 
-    if (currentApp == APP_FLASHLIGHT) {
+    if (currentAppKind == APP_FLASHLIGHT) {
         snprintf(l1, sizeof(l1), "On");
         snprintf(l2, sizeof(l2), "Top=back turns off");
-    } else if (currentApp == APP_DIAG) {
+    } else if (currentAppKind == APP_DIAG) {
         snprintf(l1, sizeof(l1), "Enc: %ld  Click: %lu",
                  (long)encoder.position(), (unsigned long)encoder.clickCount());
         snprintf(l2, sizeof(l2), "Top: %s  Heap: %uK",
                  userPressed ? "down" : "up", (unsigned)(ESP.getFreeHeap() / 1024));
         snprintf(l3, sizeof(l3), "Uptime: %lus", (unsigned long)(millis() / 1000));
-    } else if (currentApp == APP_CLOCK) {
+    } else if (currentAppKind == APP_CLOCK) {
         const uint32_t s = millis() / 1000;
         snprintf(l1, sizeof(l1), "%02lu:%02lu:%02lu",
                  (unsigned long)(s / 3600), (unsigned long)((s / 60) % 60),
                  (unsigned long)(s % 60));
         snprintf(l2, sizeof(l2), "Uptime since boot");
         snprintf(l3, sizeof(l3), "No RTC");
-    } else if (currentApp == APP_ABOUT) {
+    } else if (currentAppKind == APP_ABOUT) {
         snprintf(l1, sizeof(l1), "ABYSS - Firmware %s", ABYSS_VERSION);
         snprintf(l2, sizeof(l2), "T-Embed CC1101 Plus");
         snprintf(l3, sizeof(l3), "ESP32-S3 16MB flash 8MB PSRAM");
-    } else if (currentApp == APP_SD) {
+    } else if (currentAppKind == APP_SD) {
         snprintf(l1, sizeof(l1), sdcard.mounted() ? "Card detected" : "No card");
         snprintf(l2, sizeof(l2), "Micro SD");
-    } else if (currentApp == APP_BATTERY) {
+    } else if (currentAppKind == APP_BATTERY) {
         const PowerStatus &ps = power.status();
         if (ps.batteryPercent >= 0) {
             snprintf(l1, sizeof(l1), "%d%%", ps.batteryPercent);
@@ -141,13 +182,13 @@ static void refreshApp(bool force) {
     display.drawApp(currentAppTitle, l1, l2, l3, kAppHint);
 }
 
-static void enterApp(int app, UiState parent, const char *title) {
-    currentApp = app;
-    appParent = parent;
+static void enterApp(AppKind kind, const char *title) {
+    currentAppKind = kind;
     currentAppTitle = title;
+    appReturnState = uiState;
     uiState = UiState::APP;
     lastLine1[0] = lastLine2[0] = lastLine3[0] = 0;
-    if (app == APP_FLASHLIGHT) {
+    if (kind == APP_FLASHLIGHT) {
         leds.setAll(CRGB::White, 150);
     }
     lastAppUpdateMs = millis();
@@ -155,38 +196,52 @@ static void enterApp(int app, UiState parent, const char *title) {
 }
 
 static void exitApp() {
-    if (currentApp == APP_FLASHLIGHT) {
+    if (currentAppKind == APP_FLASHLIGHT) {
         leds.off();
     }
-    uiState = appParent;
-    currentApp = -1;
-    if (uiState == UiState::SETTINGS) {
-        drawSettings();
-    } else {
-        drawMain();
-    }
+    uiState = appReturnState;
+    currentAppKind = APP_NONE;
+    drawCurrentMenu();
 }
 
 static void goBack() {
     if (uiState == UiState::APP) {
         exitApp();
-    } else if (uiState == UiState::SETTINGS) {
+    } else if (uiState == UiState::SUB) {
+        currentMenu = MENU_MAIN;
         uiState = UiState::MAIN;
-        drawMain();
+        drawCurrentMenu();
     }
 }
 
+static void openSubmenu(MenuId id) {
+    currentMenu = id;
+    uiState = UiState::SUB;
+    drawCurrentMenu();
+}
+
 static void openSelected() {
-    if (uiState == UiState::MAIN) {
-        if (mainCursor == APP_SETTINGS) {
-            uiState = UiState::SETTINGS;
-            drawSettings();
-        } else {
-            enterApp(mainCursor, UiState::MAIN, kMainItems[mainCursor]);
+    const int idx = menuCursor[currentMenu];
+    if (currentMenu == MENU_MAIN) {
+        switch (idx) {
+            case 0: openSubmenu(MENU_WIFI); break;
+            case 1: openSubmenu(MENU_BLE); break;
+            case 2: openSubmenu(MENU_CC1101); break;
+            case 3: openSubmenu(MENU_NRF24); break;
+            case 4: openSubmenu(MENU_NFC); break;
+            case 5: openSubmenu(MENU_IR); break;
+            case 6: openSubmenu(MENU_USB); break;
+            case 7: enterApp(APP_DIAG, kMainItems[7]); break;
+            case 8: openSubmenu(MENU_SETTINGS); break;
+            default: break;
         }
-    } else if (uiState == UiState::SETTINGS) {
-        const int app = APP_FLASHLIGHT + settingsCursor;
-        enterApp(app, UiState::SETTINGS, kSettingsItems[settingsCursor]);
+    } else if (currentMenu == MENU_SETTINGS) {
+        static const AppKind kSettingKinds[] = {
+            APP_FLASHLIGHT, APP_SD, APP_BATTERY, APP_CLOCK, APP_ABOUT, APP_LEDS
+        };
+        enterApp(kSettingKinds[idx], kSettingsItems[idx]);
+    } else {
+        enterApp(APP_NONE, kMenus[currentMenu].items[idx]);
     }
 }
 
@@ -235,7 +290,7 @@ void setup() {
     sdcard.begin(display.spi());
     refreshStatus();
     delay(800);
-    drawMain();
+    drawCurrentMenu();
     lastStatusPollMs = millis();
 }
 
@@ -276,15 +331,14 @@ void loop() {
     const int32_t pos = encoder.position();
     const int32_t delta = pos - lastEncPos;
     lastEncPos = pos;
-    if (delta != 0) {
-        if (uiState == UiState::MAIN) {
-            const int next = mainCursor + delta;
-            mainCursor = next < 0 ? 0 : (next > kMainCount - 1 ? kMainCount - 1 : next);
-            display.setMenuCursor(mainCursor);
-        } else if (uiState == UiState::SETTINGS) {
-            const int next = settingsCursor + delta;
-            settingsCursor = next < 0 ? 0 : (next > kSettingsCount - 1 ? kSettingsCount - 1 : next);
-            display.setMenuCursor(settingsCursor);
+    if (delta != 0 && uiState != UiState::APP) {
+        const int count = kMenus[currentMenu].count;
+        int next = menuCursor[currentMenu] + delta;
+        if (next < 0) next = 0;
+        if (next > count - 1) next = count - 1;
+        if (next != menuCursor[currentMenu]) {
+            menuCursor[currentMenu] = next;
+            display.setMenuCursor(next);
         }
     }
 
@@ -298,8 +352,9 @@ void loop() {
     }
 
     // --- Live app refresh (Clock, Diagnostics)
-    if (uiState == UiState::APP && (currentApp == APP_CLOCK || currentApp == APP_DIAG)) {
-        const uint32_t period = (currentApp == APP_CLOCK) ? 1000 : APP_UPDATE_MS;
+    if (uiState == UiState::APP &&
+        (currentAppKind == APP_CLOCK || currentAppKind == APP_DIAG)) {
+        const uint32_t period = (currentAppKind == APP_CLOCK) ? 1000 : APP_UPDATE_MS;
         if (now - lastAppUpdateMs >= period) {
             lastAppUpdateMs = now;
             refreshApp(false);
@@ -310,7 +365,8 @@ void loop() {
     if (now - lastStatusPollMs >= 1000) {
         lastStatusPollMs = now;
         refreshStatus();
-        if (uiState == UiState::APP && (currentApp == APP_BATTERY || currentApp == APP_SD)) {
+        if (uiState == UiState::APP &&
+            (currentAppKind == APP_BATTERY || currentAppKind == APP_SD)) {
             refreshApp(false);
         }
     }

@@ -1,11 +1,11 @@
-﻿# ABYSS - Firmware v0.5.0 (beta)
+﻿# ABYSS - Firmware v0.6.0 (beta)
 
 Beta firmware for the LilyGO T-Embed CC1101 Plus (ESP32-S3), kept simple:
 step by step, one feature at a time. Official repo cloned in `../reference`
 (read-only).
 
 Version scheme: `v0.x.y` beta (`src/version.h` is the source of truth). Bump
-the minor version (`v0.5.0` -> `v0.6.0`) for each published feature/fix, then
+the minor version (`v0.6.0` -> `v0.7.0`) for each published feature/fix, then
 tag `vX.Y.Z` and publish the GitHub release with the 4 `.bin` assets.
 
 ## Current state (minimal base)
@@ -23,12 +23,22 @@ tag `vX.Y.Z` and publish the GitHub release with the 4 `.bin` assets.
   easing, partial redraws at a 75 Hz target cadence (13.3 ms/frame).
 - **Controls**: wheel (A/B in interrupt) = navigate, center click = OK,
   top button = back (long press = power off).
-- **Main menu**: 2-column grid: WiFi, BLE, CC1101, nRF24, NFC, IR,
+- **Main menu** (2 columns): WiFi, BLE, CC1101, nRF24, NFC, IR, USB,
   Diagnostics, Settings.
-- **Settings submenu** (2 columns): Flashlight, SD, Battery, Clock, About, LEDs.
+- **Submenus** (2 columns each):
+  - WiFi: Deauther, Evil Portal, Beacon Spam, Probe Sniff, PCAP Sniff,
+    WPA Cracker, WiFi Analyzer
+  - BLE: BLE Scanner, BLE Spam, BadBT, BLE Logger
+  - CC1101: Capture, Replay, Freq Analyzer, Jammer, Brute Force
+  - nRF24: MouseJack, nRF Sniffer, 2.4G Spectrum, nRF Jammer
+  - NFC: NFC Reader, MIFARE Dump, MIFARE Clone, NFC Emulator, EMV Reader,
+    NTAG Editor
+  - IR: IR Remote, IR Learn, IR Replay, IR Decoder
+  - USB: BadUSB, USB Mouse, USB Storage
+  - Settings: Flashlight, SD, Battery, Clock, About, LEDs
 - **Apps**: Flashlight (LEDs on/off), Clock (uptime), Diagnostics (live
   encoder/button/heap), About, SD (card status) and Battery (%/charge) are
-  active; the others show "No tool yet".
+  active; the other tools show "No tool yet".
 - **WS2812 LEDs**: turned off cleanly at boot.
 
 ## Preview
@@ -36,6 +46,8 @@ tag `vX.Y.Z` and publish the GitHub release with the 4 `.bin` assets.
 | Main menu | Settings |
 |:---:|:---:|
 | ![Main menu](screenshots/main-menu.png) | ![Settings](screenshots/settings.png) |
+| **WiFi** | **CC1101** |
+| ![WiFi](screenshots/wifi.png) | ![CC1101](screenshots/cc1101.png) |
 | **About** | **Diagnostics** |
 | ![About](screenshots/about.png) | ![Diagnostics](screenshots/diagnostics.png) |
 

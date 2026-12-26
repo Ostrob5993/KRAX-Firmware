@@ -149,7 +149,7 @@ void Display::drawMenu(const char *title, int cursor, const char *const *items,
         }
         tft.setTextColor(sel ? TFT_WHITE : TFT_LIGHTGREY, sel ? TFT_BLUE : TFT_BLACK);
         tft.drawString(sel ? ">" : " ", x + 10, y);
-        tft.drawString(items[i], x + 30, y);
+        tft.drawString(items[i], x + 27, y);
     }
 
     // Small text: status icons and footer hint (14 px font).
@@ -307,7 +307,7 @@ void Display::composeMenuRect(int x0, int y0, int w, int h,
             drawTextClipped(">", bx + 10, cursorY, x0, y0, w, h,
                             boxX, boxY, _boxW, _boxH);
         }
-        drawTextClipped(_menuItems[i], bx + 30, cursorY, x0, y0, w, h,
+        drawTextClipped(_menuItems[i], bx + 27, cursorY, x0, y0, w, h,
                         boxX, boxY, _boxW, _boxH);
     }
 }
