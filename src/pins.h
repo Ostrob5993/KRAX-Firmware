@@ -10,3 +10,7 @@
 #define BOARD_CC1101_CS   12
 #define BOARD_SD_CS       13
 #define BOARD_NRF24_CS    44
+
+// I2C partage (PN532, BQ25896, BQ27220)
+#define BOARD_I2C_SDA      8
+#define BOARD_I2C_SCL     18

@@ -1,22 +1,19 @@
 #include <Arduino.h>
 #include "pins.h"
 #include "display.h"
+#include "power.h"
 
 static Display display;
+static Power power;
 
-// Attend un appui (front descendant) sur le bouton utilisateur, avec anti-rebond.
-static void waitUserButtonPress() {
-    bool lastState = HIGH;
-    while (digitalRead(BOARD_BTN_USER) == HIGH) {
-        delay(10);
-    }
-    // Anti-rebond : confirmer l'etat bas pendant 30 ms
-    delay(30);
-    while (digitalRead(BOARD_BTN_USER) == LOW) {
-        delay(10);
-    }
-    delay(30);
-}
+// Duree d'un appui long (extinction)
+static const uint32_t LONG_PRESS_MS = 2000;
+// Duree minimale pour distinguer un appui court d'un rebond
+static const uint32_t SHORT_PRESS_MS = 50;
+
+static bool buttonPressed = false;
+static uint32_t pressStartMs = 0;
+static bool longPressDone = false;
 
 void setup() {
     // CS des peripheriques SPI partages a HIGH, PUIS alimentation (AGENTS.md)
@@ -41,13 +38,57 @@ void setup() {
 
     pinMode(BOARD_BTN_USER, INPUT_PULLUP);
 
-    // Un appui sur le bouton utilisateur affiche l'ecran de test
+    // Le chargeur BQ25896 doit repondre pour pouvoir eteindre la carte
+    bool powerOk = power.begin();
+    if (!powerOk) {
+        Serial.println("Erreur: BQ25896 introuvable (I2C)");
+    }
+
     display.showWaiting("Appuyez sur le bouton");
-    waitUserButtonPress();
-    display.showTestPassed();
-    Serial.println("Test reussi affiche");
 }
 
 void loop() {
-    // Rien pour l'instant : boucle non bloquante
+    bool low = digitalRead(BOARD_BTN_USER) == LOW;
+    uint32_t now = millis();
+
+    // Front descendant : debut d'appui
+    if (low && !buttonPressed) {
+        buttonPressed = true;
+        pressStartMs = now;
+        longPressDone = false;
+    }
+
+    if (!buttonPressed) {
+        return;
+    }
+
+    uint32_t held = now - pressStartMs;
+
+    // Appui maintenu LONG_PRESS_MS : extinction complete
+    if (!longPressDone && held >= LONG_PRESS_MS) {
+        longPressDone = true;
+        if (!power.isReady()) {
+            display.showWaiting("BQ25896 absent, extinction impossible");
+            Serial.println("Extinction impossible: BQ25896 absent");
+        } else if (power.isUsbPowered()) {
+            display.showWaiting("Debranchez l'USB pour eteindre");
+            Serial.println("Extinction impossible: USB branche");
+        } else {
+            display.showWaiting("Extinction...");
+            Serial.println("Extinction...");
+            delay(200); // laisser le temps d'afficher
+            power.shutdown();
+            // Si on est ici, l'extinction n'a pas eu lieu
+        }
+    }
+
+    // Front montant : relachement
+    if (!low) {
+        buttonPressed = false;
+        // Appui court sans action longue deja declenchee
+        if (!longPressDone && held >= SHORT_PRESS_MS) {
+            display.showTestPassed();
+            Serial.println("Test reussi affiche");
+        }
+    }
 }
