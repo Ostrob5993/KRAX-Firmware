@@ -14,3 +14,7 @@
 // I2C partage (PN532, BQ25896, BQ27220)
 #define BOARD_I2C_SDA      8
 #define BOARD_I2C_SCL     18
+
+// LED WS2812/WS2813 (x8, alimentees par BOARD_PWR_EN)
+#define BOARD_WS2812_NUM    8
+#define BOARD_WS2812_DATA  14

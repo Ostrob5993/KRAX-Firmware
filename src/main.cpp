@@ -2,9 +2,11 @@
 #include "pins.h"
 #include "display.h"
 #include "power.h"
+#include "leds.h"
 
 static Display display;
 static Power power;
+static Leds leds;
 
 // Duree d'un appui long (extinction)
 static const uint32_t LONG_PRESS_MS = 2000;
@@ -28,6 +30,10 @@ void setup() {
     pinMode(BOARD_PWR_EN, OUTPUT);
     digitalWrite(BOARD_PWR_EN, HIGH);
 
+    // Les WS2812 sont alimentees par BOARD_PWR_EN : les eteindre proprement
+    // des que possible, sinon elles affichent des couleurs aleatoires.
+    leds.begin();
+
     Serial.begin(115200);
     delay(100);
 
@@ -48,6 +54,7 @@ void setup() {
 }
 
 void loop() {
+    leds.update();
     bool low = digitalRead(BOARD_BTN_USER) == LOW;
     uint32_t now = millis();
 
