@@ -1,63 +1,65 @@
 # KRAX - Firmware
 
-Firmware personnel pour le LilyGO T-Embed CC1101 Plus (ESP32-S3), construit
-etape par etape. Le depot officiel est clone dans `../reference` (lecture seule).
+Personal beta firmware for the LilyGO T-Embed CC1101 Plus (ESP32-S3),
+built step by step. The official repository is cloned in `../reference`
+(read-only).
 
-## Etat actuel (beta)
+## Current state (beta)
 
-- **Allumer / eteindre** : appui simple sur le bouton haut (GPIO 6) = reveil
-  (deep sleep) ; appui maintenu 2 s = extinction propre sans texte.
-- **Ecran** ST7789 : retroeclairage verrouille LOW pendant le boot (aucun
-  residu rouge), interface en rotation 3.
-- **LED WS2812** x8 eteintes proprement.
-- **Commandes** : molette (A/B en interruption) = naviguer, clic central =
-  valider, bouton haut = retour (appui long = extinction).
-- **Menu principal** + application **WiFi** (scan asynchrone, liste triee par
-  signal, rescan). En cours de test.
-- Dernier etat valide sur carte : ecran de test des commandes (commit db07cc8).
+- **Power on / off**: short press on the top button (GPIO 6) wakes the device
+  from deep sleep; hold 2 s = clean power off with no text on screen.
+- **Display** ST7789: backlight held LOW during boot (no red flash on wake),
+  UI in rotation 3.
+- **WS2812 LEDs** x8 properly turned off at boot.
+- **Controls**: wheel (A/B in interrupt) = navigate, center click = select/OK,
+  top button = back (long press = power off).
+- **Main menu** + **WiFi** app (async scan, list sorted by signal, rescan).
+  Not yet flashed/tested on hardware.
+- Last known good on hardware: controls test screen (commit db07cc8).
 
-## Compiler / flasher
+## Build / flash
 
 ```
 cd firmware
-pio run                                    # compiler
-pio run -t upload --upload-port COM3       # flasher (adapter le port)
+pio run                                    # build
+pio run -t upload --upload-port COM3       # flash (adjust port)
 ```
 
-Dernier port utilise : COM3. Moniteur : `pio device monitor -p COM3 -b 115200 -d firmware`.
+Last known port: COM3. Monitor: `pio device monitor -p COM3 -b 115200 -d firmware`.
 
-## Organisation du code (`src/`)
+## Source layout (`src/`)
 
-| Fichier | Role |
+| File | Role |
 |---|---|
-| `pins.h` | Toutes les broches (aucune broche en dur ailleurs) |
-| `display.*` | Ecran ST7789, menu, ecran WiFi, ecran de test |
-| `power.*` | BQ25896 (I2C), deep sleep, reveil par bouton |
+| `pins.h` | All pin definitions (no hardcoded pins elsewhere) |
+| `display.*` | ST7789 screen: menu, WiFi screens, input test |
+| `power.*` | BQ25896 (I2C), deep sleep, wake on button |
 | `leds.*` | WS2813 x8 (FastLED) |
-| `encoder.*` | Molette (quadrature en ISR) + clic central |
-| `wifi_app.*` | Application WiFi : scan asynchrone, liste navigable |
-| `main.cpp` | Demarrage, machine a etats Menu / WiFi, extinction |
+| `encoder.*` | Wheel (quadrature in ISR) + center click |
+| `wifi_app.*` | WiFi app: async scan, scrollable list |
+| `main.cpp` | Boot, Menu / WiFi state machine, power off |
 
-## Regles du projet
+## Project rules
 
-- AGENTS.md (racine du projet) : materiel, broches, methode de travail, autonomie.
-- Ne jamais modifier `../reference`. Sauvegarde utilisateur dans `../sauvegarde/`.
-- Un commit git apres chaque etape qui fonctionne.
+- `AGENTS.md` (workspace root): hardware, pins, working method, autonomy.
+- Never modify `../reference`. User backup lives in `../sauvegarde/`.
+- One git commit after each working step.
 
-## A venir (roadmap beta)
+## Roadmap (beta)
 
-1. WiFi : capture WPA (deauth + handshake/PMKID), cassage hors ligne.
-2. Applications : CC1101, nRF24, IR, NFC, SD, audio, batterie.
-3. Menu multi-applications (WiFi etant la premiere application).
+1. WiFi: WPA capture (deauth + handshake/PMKID), offline cracking.
+2. Apps: CC1101, nRF24, IR, NFC, SD, audio, battery.
+3. Multi-app menu (WiFi is the first app).
 
-## Materiel prevu (upgrade futur)
+## Planned hardware upgrades
 
-- **Module 5 GHz** : kit AliExpress **ESP32-C5-WIFI6-KIT-N32R8-UM** (~27 EUR)
-  - ESP32-C5 bi-bande 2,4 + 5 GHz (Wi-Fi 6), 8 Mo PSRAM, 32 Mo flash
-  - connecteur U.FL/IPEX + pigtail SMA + antenne fouet fournie
-  - usage prevu : radio Wi-Fi 5 GHz deportee, reliee en UART (TX/RX/GND + 3V3)
-    a l'ESP32-S3 ; l'ESP32-S3 garde l'ecran, le menu et l'encodeur
-  - alimentation : prevoir regulateur 3,3 V capable des pointes (~400 mA) + capa
-- **Antennes** : antenne bi-bande 2,4/5 GHz 8-9 dBi SMA (remplace le fouet fourni),
-  antennes par radio (nRF24 2,4 GHz, CC1101 433/868/915 MHz selon usage),
-  verifier SMA vs RP-SMA et utiliser du pigtail U.FL RG316 court.
+- **5 GHz module**: **ESP32-C5-WIFI6-KIT-N32R8-UM** (~27 EUR)
+  - ESP32-C5 dual-band 2.4 + 5 GHz (Wi-Fi 6), 8 MB PSRAM, 32 MB flash
+  - U.FL/IPEX connector + SMA pigtail + included whip antenna
+  - planned use: remote 5 GHz WiFi radio linked over UART
+    (TX/RX/GND + 3V3); the ESP32-S3 keeps screen, menu and encoder
+  - power: 3.3 V regulator able to handle peaks (~400 mA) + decoupling cap
+- **Antennas**: dual-band 2.4/5 GHz 8-9 dBi SMA for the C5; per-radio antennas
+  for the T-Embed (2 x Taoglas GW.34.5153 2.4 GHz + adapters, Taoglas TI.18.3113
+  868 MHz, 433 MHz antenna for CC1101); check SMA vs RP-SMA, use short RG316
+  U.FL pigtails.

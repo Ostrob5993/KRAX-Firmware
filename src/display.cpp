@@ -50,36 +50,36 @@ void Display::drawInputTest(const InputTestState &s) {
     tft.setTextDatum(TL_DATUM);
 
     tft.setTextColor(TFT_YELLOW, TFT_BLACK);
-    tft.drawString("TEST DES COMMANDES", 8, 4, 2);
+    tft.drawString("HACK/INPUT TEST", 8, 4, 2);
 
     tft.setTextColor(TFT_WHITE, TFT_BLACK);
-    snprintf(line, sizeof(line), "Molette (menu) pos: %+ld", (long)s.encPos);
+    snprintf(line, sizeof(line), "Wheel (menu) pos: %+ld", (long)s.encPos);
     tft.drawString(line, 8, 28, 2);
 
     tft.setTextColor(TFT_CYAN, TFT_BLACK);
-    snprintf(line, sizeof(line), "  horaire (>>): %lu", (unsigned long)s.encCw);
+    snprintf(line, sizeof(line), "  clockwise (>>): %lu", (unsigned long)s.encCw);
     tft.drawString(line, 8, 48, 2);
-    snprintf(line, sizeof(line), "  anti    (<<): %lu", (unsigned long)s.encCcw);
+    snprintf(line, sizeof(line), "  anti      (<<): %lu", (unsigned long)s.encCcw);
     tft.drawString(line, 8, 66, 2);
 
-    const char *dirTxt = (s.encDir > 0) ? "horaire >>" :
-                         (s.encDir < 0) ? "anti-horaire <<" : "aucun";
+    const char *dirTxt = (s.encDir > 0) ? "clockwise >>" :
+                         (s.encDir < 0) ? "anti-clockwise <<" : "none";
     tft.setTextColor(TFT_ORANGE, TFT_BLACK);
-    snprintf(line, sizeof(line), "Dernier sens: %s", dirTxt);
+    snprintf(line, sizeof(line), "Last dir: %s", dirTxt);
     tft.drawString(line, 8, 86, 2);
 
     tft.setTextColor(s.clickDown ? TFT_GREEN : TFT_LIGHTGREY, TFT_BLACK);
-    snprintf(line, sizeof(line), "Clic central (OK) : %s (%lu)",
-             s.clickDown ? "APPUYE " : "relache", (unsigned long)s.clickCount);
+    snprintf(line, sizeof(line), "Center click (OK): %s (%lu)",
+             s.clickDown ? "DOWN " : "up", (unsigned long)s.clickCount);
     tft.drawString(line, 8, 108, 2);
 
     tft.setTextColor(s.userDown ? TFT_GREEN : TFT_LIGHTGREY, TFT_BLACK);
-    snprintf(line, sizeof(line), "Bouton haut (Retour): %s (%lu)",
-             s.userDown ? "APPUYE " : "relache", (unsigned long)s.userCount);
+    snprintf(line, sizeof(line), "Top button (Back): %s (%lu)",
+             s.userDown ? "DOWN " : "up", (unsigned long)s.userCount);
     tft.drawString(line, 8, 128, 2);
 
     tft.setTextColor(TFT_DARKGREY, TFT_BLACK);
-    tft.drawString("Appui long bouton haut 2s = extinction", 8, 152, 1);
+    tft.drawString("Hold top button 2s = power off", 8, 152, 1);
 }
 
 // ---------------------------------------------------------------------------
@@ -111,7 +111,7 @@ void Display::drawMainMenu(int cursor, const char *const *items, int count) {
         tft.drawString(line, 14, y, 2);
     }
 
-    drawFooter("Molette=choisir  OK=ouvrir  Haut=retour  2s=off");
+    drawFooter("Wheel=select  OK=open  Top=back  2s=off");
 }
 
 // ---------------------------------------------------------------------------
@@ -130,7 +130,7 @@ void Display::drawWifiScanning(uint32_t elapsedS, uint8_t dots) {
     for (uint8_t i = 0; i < dots && i < 4; i++) {
         strcat(dotBuf, ".");
     }
-    snprintf(line, sizeof(line), "Scan Wi-Fi%s", dotBuf);
+    snprintf(line, sizeof(line), "Scanning WiFi%s", dotBuf);
     tft.setTextColor(TFT_YELLOW, TFT_BLACK);
     tft.setTextDatum(MC_DATUM);
     tft.drawString(line, 160, 72, 2);
@@ -140,7 +140,7 @@ void Display::drawWifiScanning(uint32_t elapsedS, uint8_t dots) {
     tft.drawString(line, 160, 100, 2);
     tft.setTextDatum(TL_DATUM);
 
-    drawFooter("Haut=retour");
+    drawFooter("Top=back");
 }
 
 void Display::drawWifiList(const WifiNetworkView *nets, int count, int sel, int topIndex) {
@@ -189,7 +189,7 @@ void Display::drawWifiList(const WifiNetworkView *nets, int count, int sel, int 
         tft.setTextDatum(TL_DATUM);
     }
 
-    drawFooter("Molette=defiler  OK=rescan  Haut=retour");
+    drawFooter("Wheel=scroll  OK=rescan  Top=back");
 }
 
 void Display::drawWifiMessage(const char *msg) {
@@ -205,5 +205,5 @@ void Display::drawWifiMessage(const char *msg) {
     tft.drawString(msg, 160, 84, 2);
     tft.setTextDatum(TL_DATUM);
 
-    drawFooter("OK=rescan  Haut=retour");
+    drawFooter("OK=rescan  Top=back");
 }

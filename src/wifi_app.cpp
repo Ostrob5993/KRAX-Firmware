@@ -3,7 +3,7 @@
 
 extern Display display;
 
-static const char *MSG_EMPTY = "Aucun reseau";
+static const char *MSG_EMPTY = "No networks";
 
 void WifiApp::enter() {
     // Configuration WiFi (motif de reference/examples/test_wifi)
@@ -82,11 +82,11 @@ void WifiApp::update() {
         if (n > 0) {
             _state = ST_LIST;
             _dirty = true;
-            Serial.printf("[WIFI] %d reseaux\n", n);
+            Serial.printf("[WIFI] %d networks\n", n);
         } else {
             _state = ST_MESSAGE;
             _dirty = true;
-            Serial.println("[WIFI] aucun reseau");
+            Serial.println("[WIFI] no networks");
         }
     }
 }
