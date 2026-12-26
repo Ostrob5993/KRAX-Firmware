@@ -146,9 +146,11 @@ void loop() {
     if (backEvent) {
         backEvent = false;
         if (screen == SCR_WIFI) {
-            wifiApp.leave();
-            screen = SCR_MENU;
-            dirty = true;
+            if (wifiApp.onBack()) { // true = close the app
+                wifiApp.leave();
+                screen = SCR_MENU;
+                dirty = true;
+            }
         }
     }
 

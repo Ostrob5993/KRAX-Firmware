@@ -13,8 +13,14 @@ built step by step. The official repository is cloned in `../reference`
 - **WS2812 LEDs** x8 properly turned off at boot.
 - **Controls**: wheel (A/B in interrupt) = navigate, center click = select/OK,
   top button = back (long press = power off).
-- **Main menu** + **WiFi** app (async scan, list sorted by signal, rescan).
-  Not yet flashed/tested on hardware.
+- **Main menu** + **WiFi** app (beta toolkit, not yet tested on hardware):
+  - Network scan (SSID / channel / RSSI, scrollable)
+  - Deauth: targeted (per network) or All (channel hopping over all found APs)
+  - Beacon spam (12 fake SSIDs, channel hopping)
+  - Probe sniffer (unique devices seen via probe requests, MAC display)
+  - Capture WPA: forged deauth + EAPOL sniffing (M1 / M2 / PMKID detection)
+  - Crack WPA: offline check with PBKDF2-HMAC-SHA1 + PRF-512 using the
+    captured handshake or PMKID (common list, SSID-derived, 8-digit numeric)
 - Last known good on hardware: controls test screen (commit db07cc8).
 
 ## Flash in one click

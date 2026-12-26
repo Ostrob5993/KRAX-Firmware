@@ -40,46 +40,11 @@ void Display::drawFooter(const char *hint) {
     tft.drawString(hint, 6, 155, 1);
 }
 
-// ---------------------------------------------------------------------------
-// Input test screen
-// ---------------------------------------------------------------------------
-void Display::drawInputTest(const InputTestState &s) {
-    char line[64];
-
-    tft.fillScreen(TFT_BLACK);
+void Display::drawHeader(const char *title) {
+    tft.fillRect(0, 0, 320, 24, TFT_NAVY);
     tft.setTextDatum(TL_DATUM);
-
-    tft.setTextColor(TFT_YELLOW, TFT_BLACK);
-    tft.drawString("HACK/INPUT TEST", 8, 4, 2);
-
-    tft.setTextColor(TFT_WHITE, TFT_BLACK);
-    snprintf(line, sizeof(line), "Wheel (menu) pos: %+ld", (long)s.encPos);
-    tft.drawString(line, 8, 28, 2);
-
-    tft.setTextColor(TFT_CYAN, TFT_BLACK);
-    snprintf(line, sizeof(line), "  clockwise (>>): %lu", (unsigned long)s.encCw);
-    tft.drawString(line, 8, 48, 2);
-    snprintf(line, sizeof(line), "  anti      (<<): %lu", (unsigned long)s.encCcw);
-    tft.drawString(line, 8, 66, 2);
-
-    const char *dirTxt = (s.encDir > 0) ? "clockwise >>" :
-                         (s.encDir < 0) ? "anti-clockwise <<" : "none";
-    tft.setTextColor(TFT_ORANGE, TFT_BLACK);
-    snprintf(line, sizeof(line), "Last dir: %s", dirTxt);
-    tft.drawString(line, 8, 86, 2);
-
-    tft.setTextColor(s.clickDown ? TFT_GREEN : TFT_LIGHTGREY, TFT_BLACK);
-    snprintf(line, sizeof(line), "Center click (OK): %s (%lu)",
-             s.clickDown ? "DOWN " : "up", (unsigned long)s.clickCount);
-    tft.drawString(line, 8, 108, 2);
-
-    tft.setTextColor(s.userDown ? TFT_GREEN : TFT_LIGHTGREY, TFT_BLACK);
-    snprintf(line, sizeof(line), "Top button (Back): %s (%lu)",
-             s.userDown ? "DOWN " : "up", (unsigned long)s.userCount);
-    tft.drawString(line, 8, 128, 2);
-
-    tft.setTextColor(TFT_DARKGREY, TFT_BLACK);
-    tft.drawString("Hold top button 2s = power off", 8, 152, 1);
+    tft.setTextColor(TFT_WHITE, TFT_NAVY);
+    tft.drawString(title, 8, 4, 2);
 }
 
 // ---------------------------------------------------------------------------
@@ -88,17 +53,12 @@ void Display::drawInputTest(const InputTestState &s) {
 void Display::drawMainMenu(int cursor, const char *const *items, int count) {
     tft.fillScreen(TFT_BLACK);
 
-    // Title bar
-    tft.fillRect(0, 0, 320, 24, TFT_NAVY);
-    tft.setTextDatum(TL_DATUM);
-    tft.setTextColor(TFT_WHITE, TFT_NAVY);
-    tft.drawString("KRAX", 8, 4, 2);
+    drawHeader("KRAX");
     tft.setTextDatum(TR_DATUM);
     tft.setTextColor(TFT_CYAN, TFT_NAVY);
     tft.drawString("Firmware beta", 312, 8, 1);
     tft.setTextDatum(TL_DATUM);
 
-    // App list
     for (int i = 0; i < count && i < 5; i++) {
         const int y = 40 + i * 24;
         const bool sel = (i == cursor);
@@ -115,15 +75,38 @@ void Display::drawMainMenu(int cursor, const char *const *items, int count) {
 }
 
 // ---------------------------------------------------------------------------
-// WiFi app
+// WiFi app: tools menu
+// ---------------------------------------------------------------------------
+void Display::drawWifiMenu(int cursor) {
+    static const char *const items[] = {
+        "Network scan", "Deauth all", "Beacon spam", "Probe sniffer"
+    };
+    const int count = 4;
+
+    tft.fillScreen(TFT_BLACK);
+    drawHeader("WiFi");
+
+    for (int i = 0; i < count; i++) {
+        const int y = 36 + i * 26;
+        const bool sel = (i == cursor);
+        if (sel) {
+            tft.fillRect(6, y - 3, 308, 22, TFT_BLUE);
+        }
+        tft.setTextColor(sel ? TFT_WHITE : TFT_LIGHTGREY, sel ? TFT_BLUE : TFT_BLACK);
+        char line[40];
+        snprintf(line, sizeof(line), "%s %s", sel ? ">" : " ", items[i]);
+        tft.drawString(line, 14, y, 2);
+    }
+
+    drawFooter("Wheel=select  OK=open  Top=back");
+}
+
+// ---------------------------------------------------------------------------
+// WiFi app: scan screens
 // ---------------------------------------------------------------------------
 void Display::drawWifiScanning(uint32_t elapsedS, uint8_t dots) {
     tft.fillScreen(TFT_BLACK);
-
-    tft.fillRect(0, 0, 320, 24, TFT_NAVY);
-    tft.setTextDatum(TL_DATUM);
-    tft.setTextColor(TFT_WHITE, TFT_NAVY);
-    tft.drawString("WiFi", 8, 4, 2);
+    drawHeader("WiFi");
 
     char line[48];
     char dotBuf[5] = "";
@@ -145,11 +128,7 @@ void Display::drawWifiScanning(uint32_t elapsedS, uint8_t dots) {
 
 void Display::drawWifiList(const WifiNetworkView *nets, int count, int sel, int topIndex) {
     tft.fillScreen(TFT_BLACK);
-
-    tft.fillRect(0, 0, 320, 24, TFT_NAVY);
-    tft.setTextDatum(TL_DATUM);
-    tft.setTextColor(TFT_WHITE, TFT_NAVY);
-    tft.drawString("WiFi", 8, 4, 2);
+    drawHeader("WiFi");
 
     char line[32];
     snprintf(line, sizeof(line), "%d/%d", sel + 1, count);
@@ -171,11 +150,18 @@ void Display::drawWifiList(const WifiNetworkView *nets, int count, int sel, int 
         }
 
         tft.setTextColor(selected ? TFT_YELLOW : TFT_DARKGREY, bg);
-        tft.drawString(selected ? ">" : " ", 5, y, 2);
+        tft.drawString(selected ? ">" : " ", 4, y, 2);
 
         tft.setTextColor(selected ? TFT_WHITE : TFT_LIGHTGREY, bg);
-        tft.drawString(nets[idx].ssid, 20, y, 2);
+        tft.drawString(nets[idx].ssid, 16, y, 2);
 
+        // Channel
+        snprintf(line, sizeof(line), "ch%d", (int)nets[idx].channel);
+        tft.setTextDatum(TR_DATUM);
+        tft.setTextColor(selected ? TFT_CYAN : TFT_DARKGREY, bg);
+        tft.drawString(line, 268, y, 2);
+
+        // RSSI
         uint16_t rssiColor = TFT_ORANGE;
         if (nets[idx].rssi >= -60) {
             rssiColor = TFT_GREEN;
@@ -183,22 +169,17 @@ void Display::drawWifiList(const WifiNetworkView *nets, int count, int sel, int 
             rssiColor = TFT_YELLOW;
         }
         snprintf(line, sizeof(line), "%ld", (long)nets[idx].rssi);
-        tft.setTextDatum(TR_DATUM);
         tft.setTextColor(selected ? TFT_WHITE : rssiColor, bg);
         tft.drawString(line, 314, y, 2);
         tft.setTextDatum(TL_DATUM);
     }
 
-    drawFooter("Wheel=scroll  OK=rescan  Top=back");
+    drawFooter("Wheel=select  OK=actions  Top=back");
 }
 
 void Display::drawWifiMessage(const char *msg) {
     tft.fillScreen(TFT_BLACK);
-
-    tft.fillRect(0, 0, 320, 24, TFT_NAVY);
-    tft.setTextDatum(TL_DATUM);
-    tft.setTextColor(TFT_WHITE, TFT_NAVY);
-    tft.drawString("WiFi", 8, 4, 2);
+    drawHeader("WiFi");
 
     tft.setTextColor(TFT_YELLOW, TFT_BLACK);
     tft.setTextDatum(MC_DATUM);
@@ -206,4 +187,51 @@ void Display::drawWifiMessage(const char *msg) {
     tft.setTextDatum(TL_DATUM);
 
     drawFooter("OK=rescan  Top=back");
+}
+
+// ---------------------------------------------------------------------------
+// WiFi app: actions menu for the selected network
+// ---------------------------------------------------------------------------
+void Display::drawWifiTargetMenu(const char *ssid, int cursor) {
+    static const char *const items[] = {"Deauth", "Capture WPA", "Crack WPA", "Rescan"};
+    const int count = 4;
+
+    tft.fillScreen(TFT_BLACK);
+    drawHeader("WiFi");
+
+    tft.setTextColor(TFT_CYAN, TFT_BLACK);
+    tft.drawString(ssid, 8, 27, 2);
+
+    for (int i = 0; i < count; i++) {
+        const int y = 52 + i * 22;
+        const bool sel = (i == cursor);
+        if (sel) {
+            tft.fillRect(6, y - 3, 308, 21, TFT_BLUE);
+        }
+        tft.setTextColor(sel ? TFT_WHITE : TFT_LIGHTGREY, sel ? TFT_BLUE : TFT_BLACK);
+        char line[40];
+        snprintf(line, sizeof(line), "%s %s", sel ? ">" : " ", items[i]);
+        tft.drawString(line, 14, y, 2);
+    }
+
+    drawFooter("Wheel=select  OK=run  Top=back");
+}
+
+// ---------------------------------------------------------------------------
+// WiFi app: generic status screen (attacks / sniffer)
+// ---------------------------------------------------------------------------
+void Display::drawInfoScreen(const char *title, const char *l1, const char *l2,
+                             const char *l3, const char *footer) {
+    tft.fillScreen(TFT_BLACK);
+    drawHeader(title);
+
+    tft.setTextDatum(TL_DATUM);
+    tft.setTextColor(TFT_WHITE, TFT_BLACK);
+    tft.drawString(l1, 8, 34, 2);
+    tft.setTextColor(TFT_CYAN, TFT_BLACK);
+    tft.drawString(l2, 8, 62, 2);
+    tft.setTextColor(TFT_YELLOW, TFT_BLACK);
+    tft.drawString(l3, 8, 90, 2);
+
+    drawFooter(footer);
 }
