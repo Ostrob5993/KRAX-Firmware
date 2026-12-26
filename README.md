@@ -1,11 +1,11 @@
-﻿# ABYSS - Firmware v0.1.0 (beta)
+﻿# ABYSS - Firmware v0.2.0 (beta)
 
 Beta firmware for the LilyGO T-Embed CC1101 Plus (ESP32-S3), kept simple:
 step by step, one feature at a time. Official repo cloned in `../reference`
 (read-only).
 
 Version scheme: `v0.x.y` beta (`src/version.h` is the source of truth). Bump
-the minor version (`v0.1.0` -> `v0.2.0`) for each published feature/fix, then
+the minor version (`v0.2.0` -> `v0.3.0`) for each published feature/fix, then
 tag `vX.Y.Z` and publish the GitHub release with the 4 `.bin` assets.
 
 ## Current state (minimal base)
@@ -14,7 +14,7 @@ tag `vX.Y.Z` and publish the GitHub release with the 4 `.bin` assets.
   button (GPIO 6) 2 s -> `Powering off...` -> clean power off; short press
   wakes the device from deep sleep.
 - **Display** ST7789: backlight latched LOW during boot (no flash on wake).
-- **Font**: Open Sans (OFL) anti-aliased smooth font, 3 sizes embedded in flash
+- **Font**: Inter (OFL) anti-aliased smooth font, 3 sizes embedded in flash
   (14 px hints, 18 px menu, 32 px power messages).
 - **Header status**: `SD` / `USB` labels shown only when detected (USB =
   PC host only, not a charger), plus 4 battery bars (25 / 50 / 75 / 100 %),
@@ -62,7 +62,7 @@ Monitor: `pio device monitor -p COM3 -b 115200 -d firmware`.
 |---|---|
 | `pins.h` | All pin definitions (no hardcoded pins elsewhere) |
 | `display.*` | ST7789 screen: backlight control, smooth font, main menu |
-| `fonts/` | Open Sans VLW headers (14/18/32 px) + `OFL.txt` license |
+| `fonts/` | Inter VLW headers (14/18/32 px) + `OFL.txt` license |
 | `power.*` | BQ25896 + BQ27220 (I2C), battery status, deep sleep |
 | `sdcard.*` | Micro SD mount/detection on shared SPI |
 | `leds.*` | WS2813 x8 (FastLED) kept off |
@@ -82,4 +82,5 @@ Monitor: `pio device monitor -p COM3 -b 115200 -d firmware`.
 1. Add apps one by one in the main menu (WiFi first, then CC1101, nRF24, IR,
    NFC, SD, audio, battery).
 2. Planned hardware upgrade: ESP32-C5 dual-band 5 GHz module (UART).
+
 

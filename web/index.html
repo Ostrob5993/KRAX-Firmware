@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
-<title>ABYSS - Firmware v0.1.0</title>
+<title>ABYSS - Firmware v0.2.0</title>
 <!-- esp-web-tools 10.5.2 self-hosted (Apache-2.0, see vendor/esp-web-tools/LICENSE) -->
 <script type="module" src="vendor/esp-web-tools/install-button.js"></script>
 <style>
   @font-face {
-    font-family: "Open Sans";
-    src: url("fonts/open-sans-400.woff2") format("woff2");
+    font-family: "Inter";
+    src: url("fonts/inter-400.woff2") format("woff2");
     font-weight: 400;
     font-style: normal;
     font-display: swap;
@@ -22,7 +22,7 @@
   body {
     min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
     background: #000; color: #fff; text-align: center; padding: 24px; gap: 16px;
-    font-family: "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
   h1 { margin: 0; font-size: 38px; font-weight: 400; line-height: 1.1; }
@@ -54,14 +54,14 @@
 </head>
 <body>
   <h1>ABYSS</h1>
-  <p class="sub">v0.1.0 beta</p>
+  <p class="sub">v0.2.0 beta</p>
   <esp-web-install-button manifest="manifest.json">
     <button slot="activate">Connect &amp; Flash</button>
     <span slot="unsupported">Use Chrome or Edge on a desktop PC.</span>
     <span slot="not-allowed">HTTPS required.</span>
   </esp-web-install-button>
   <p>Plug the T-Embed CC1101 Plus via USB-C, close any serial monitor, click Install.</p>
-  <p><a href="https://github.com/abyss-firmware/ABYSS-Firmware/releases/download/v0.1.0/abyss-firmware.bin">Manual download</a></p>
+  <p><a href="https://github.com/abyss-firmware/ABYSS-Firmware/releases/download/v0.2.0/abyss-firmware.bin">Manual download</a></p>
   <div class="previews">
     <figure><img src="screenshots/main-menu.png" width="320" height="170" alt="ABYSS main menu" loading="lazy"><figcaption>Main menu</figcaption></figure>
     <figure><img src="screenshots/settings.png" width="320" height="170" alt="ABYSS Settings" loading="lazy"><figcaption>Settings</figcaption></figure>
@@ -70,4 +70,5 @@
   </div>
 </body>
 </html>
+
 

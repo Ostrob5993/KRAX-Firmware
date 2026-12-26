@@ -1,8 +1,8 @@
-#include "display.h"
+﻿#include "display.h"
 #include "pins.h"
-#include "fonts/open_sans_14.h"
-#include "fonts/open_sans_18.h"
-#include "fonts/open_sans_32.h"
+#include "fonts/inter_14.h"
+#include "fonts/inter_18.h"
+#include "fonts/inter_32.h"
 #include <cstdio>
 #include <driver/gpio.h>
 
@@ -39,11 +39,11 @@ void Display::backlight(bool on) {
 void Display::showMessage(const char *msg) {
     tft.fillScreen(TFT_BLACK);
     _headerVisible = false;
-    tft.loadFont(font_open_sans_32);
+    tft.loadFont(font_inter_32);
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(TFT_WHITE, TFT_BLACK);
-    // -5 px: optical centering of the ink (ignores font descender room).
-    tft.drawString(msg, tft.width() / 2, tft.height() / 2 - 5);
+    // -4 px: optical centering of the ink (ignores font descender room).
+    tft.drawString(msg, tft.width() / 2, tft.height() / 2 - 4);
     tft.unloadFont();
     tft.setTextDatum(TL_DATUM);
 }
@@ -92,7 +92,7 @@ void Display::setStatus(const DeviceStatus &status) {
 
     // Refresh only the right part of the header bar.
     tft.fillRect(150, 0, 170, 24, TFT_NAVY);
-    tft.loadFont(font_open_sans_14);
+    tft.loadFont(font_inter_14);
     drawStatusIcons();
     tft.unloadFont();
 }
@@ -106,7 +106,7 @@ void Display::drawMenu(const char *title, int cursor, const char *const *items,
 
     // Header bar and title (18 px font).
     tft.fillRect(0, 0, 320, 24, TFT_NAVY);
-    tft.loadFont(font_open_sans_18);
+    tft.loadFont(font_inter_18);
     tft.setTextDatum(ML_DATUM);
     tft.setTextColor(TFT_WHITE, TFT_NAVY);
     tft.drawString(title, 8, 12);
@@ -117,7 +117,7 @@ void Display::drawMenu(const char *title, int cursor, const char *const *items,
     for (int i = 0; i < count && i < maxItems; i++) {
         const int col = (cols == 2) ? (i / maxRows) : 0;
         const int row = (cols == 2) ? (i % maxRows) : i;
-        const int y = 41 + row * 24;
+        const int y = 40 + row * 24;
         const int x = (cols == 2) ? (6 + col * 156) : 6;
         const int w = (cols == 2) ? 152 : 308;
         const bool sel = (i == cursor);
@@ -130,7 +130,7 @@ void Display::drawMenu(const char *title, int cursor, const char *const *items,
     }
 
     // Small text: status icons and footer hint (14 px font).
-    tft.loadFont(font_open_sans_14);
+    tft.loadFont(font_inter_14);
     drawStatusIcons();
 
     tft.fillRect(0, 148, 320, 22, TFT_DARKGREY);
@@ -152,7 +152,7 @@ void Display::drawApp(const char *title, const char *line1, const char *line2,
 
     // Header bar and title (18 px font).
     tft.fillRect(0, 0, 320, 24, TFT_NAVY);
-    tft.loadFont(font_open_sans_18);
+    tft.loadFont(font_inter_18);
     tft.setTextDatum(ML_DATUM);
     tft.setTextColor(TFT_WHITE, TFT_NAVY);
     tft.drawString(title, 8, 12);
@@ -165,7 +165,7 @@ void Display::drawApp(const char *title, const char *line1, const char *line2,
     }
 
     // Small text: status icons and footer hint (14 px font).
-    tft.loadFont(font_open_sans_14);
+    tft.loadFont(font_inter_14);
     drawStatusIcons();
 
     tft.fillRect(0, 148, 320, 22, TFT_DARKGREY);
@@ -177,3 +177,5 @@ void Display::drawApp(const char *title, const char *line1, const char *line2,
     tft.setTextDatum(TL_DATUM);
     _headerVisible = true;
 }
+
+

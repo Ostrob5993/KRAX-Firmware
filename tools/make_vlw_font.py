@@ -18,6 +18,11 @@ EM_PAD = 2
 
 def build_vlw(ttf_path, size, family_name):
     font = ImageFont.truetype(ttf_path, size)
+    try:
+        # Variable fonts (e.g. Inter): use the Regular 400 instance.
+        font.set_variation_by_name("Regular")
+    except Exception:
+        pass
     ascent, descent = font.getmetrics()
 
     glyphs = []
