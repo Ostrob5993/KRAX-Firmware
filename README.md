@@ -48,6 +48,7 @@ Monitor: `pio device monitor -p COM3 -b 115200 -d firmware`.
 | `encoder.*` | Wheel (quadrature in ISR) + center click |
 | `main.cpp` | Boot, menu navigation, power off |
 | `tools/make_vlw_font.py` | Regenerates `src/fonts/*.h` (TTF -> VLW C array) |
+| `tools/prefix_map.py` | Strips local user paths from firmware binaries |
 
 ## Project rules
 
