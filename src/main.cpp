@@ -36,6 +36,7 @@ void setup() {
 
     Serial.begin(115200);
     delay(100);
+    Serial.printf("BOOT reset_reason=%d heap=%u\n", (int)esp_reset_reason(), ESP.getFreeHeap());
 
     bool screenOk = display.begin();
     if (!screenOk) {
@@ -55,6 +56,13 @@ void setup() {
 
 void loop() {
     leds.update();
+    // Battement de coeur de diagnostic (toutes les 2 s)
+    static uint32_t lastBeatMs = 0;
+    uint32_t nowBeat = millis();
+    if (nowBeat - lastBeatMs >= 2000) {
+        lastBeatMs = nowBeat;
+        Serial.printf("BEAT t=%lu heap=%u\n", (unsigned long)nowBeat, ESP.getFreeHeap());
+    }
     bool low = digitalRead(BOARD_BTN_USER) == LOW;
     uint32_t now = millis();
 
@@ -65,37 +73,39 @@ void loop() {
         longPressDone = false;
     }
 
-    if (!buttonPressed) {
-        return;
-    }
+    if (buttonPressed) {
+        uint32_t held = now - pressStartMs;
 
-    uint32_t held = now - pressStartMs;
+        // Appui maintenu LONG_PRESS_MS : extinction complete
+        if (!longPressDone && held >= LONG_PRESS_MS) {
+            longPressDone = true;
+            if (!power.isReady()) {
+                display.showWaiting("BQ25896 absent, extinction impossible");
+                Serial.println("Extinction impossible: BQ25896 absent");
+            } else if (power.isUsbPowered()) {
+                display.showWaiting("Debranchez l'USB pour eteindre");
+                Serial.println("Extinction impossible: USB branche");
+            } else {
+                display.showWaiting("Extinction...");
+                Serial.println("Extinction...");
+                delay(200); // laisser le temps d'afficher
+                power.shutdown();
+                // Si on est ici, l'extinction n'a pas eu lieu
+            }
+        }
 
-    // Appui maintenu LONG_PRESS_MS : extinction complete
-    if (!longPressDone && held >= LONG_PRESS_MS) {
-        longPressDone = true;
-        if (!power.isReady()) {
-            display.showWaiting("BQ25896 absent, extinction impossible");
-            Serial.println("Extinction impossible: BQ25896 absent");
-        } else if (power.isUsbPowered()) {
-            display.showWaiting("Debranchez l'USB pour eteindre");
-            Serial.println("Extinction impossible: USB branche");
-        } else {
-            display.showWaiting("Extinction...");
-            Serial.println("Extinction...");
-            delay(200); // laisser le temps d'afficher
-            power.shutdown();
-            // Si on est ici, l'extinction n'a pas eu lieu
+        // Front montant : relachement
+        if (!low) {
+            buttonPressed = false;
+            // Appui court sans action longue deja declenchee
+            if (!longPressDone && held >= SHORT_PRESS_MS) {
+                display.showTestPassed();
+                Serial.println("Test reussi affiche");
+            }
         }
     }
 
-    // Front montant : relachement
-    if (!low) {
-        buttonPressed = false;
-        // Appui court sans action longue deja declenchee
-        if (!longPressDone && held >= SHORT_PRESS_MS) {
-            display.showTestPassed();
-            Serial.println("Test reussi affiche");
-        }
-    }
+    // Laisse tourner la tache IDLE : sans cela le watchdog de tache
+    // declenche un redemarrage (~11 s) et l'ecran clignote.
+    delay(5);
 }
