@@ -4,13 +4,23 @@
 #include "display.h"
 #include "power.h"
 #include "leds.h"
+#include "encoder.h"
 
 static Display display;
 static Power power;
 static Leds leds;
+static Encoder encoder;
 
 // Duree d'appui pour eteindre
 static const uint32_t LONG_PRESS_MS = 2000;
+// Anti-rebond des boutons
+static const uint32_t DEBOUNCE_MS = 20;
+
+// Etat du bouton utilisateur (anti-rebond, compteur, appui long)
+static bool userPressed = false;
+static uint32_t userLastChangeMs = 0;
+static uint32_t userPressStartMs = 0;
+static uint32_t userCount = 0;
 
 void setup() {
     // Ne PAS liberer les verrous (retroeclairage) avant que l'ecran soit pret.
@@ -38,6 +48,7 @@ void setup() {
     leds.begin();
 
     pinMode(BOARD_BTN_USER, INPUT_PULLUP);
+    encoder.begin();
     power.begin(); // suivi batterie (non bloquant)
 
     Serial.begin(115200);
@@ -45,47 +56,71 @@ void setup() {
                   (int)esp_reset_reason(), (int)esp_sleep_get_wakeup_cause());
 
     // Au reveil par le bouton, celui-ci est encore enfonce : attendre qu'il
-    // soit relache avant d'armer la detection d'appui long.
+    // soit relache avant d'armer la detection.
     while (digitalRead(BOARD_BTN_USER) == LOW) {
         delay(10);
     }
+
+    // Premier affichage de l'ecran de test
+    InputTestState init = {0, 0, 0, 0, false, 0, false, 0};
+    display.drawInputTest(init);
 }
 
 void loop() {
     leds.update();
+    encoder.update();
 
-    static bool buttonPressed = false;
-    static uint32_t pressStartMs = 0;
-
-    bool low = digitalRead(BOARD_BTN_USER) == LOW;
     uint32_t now = millis();
 
-    if (low && !buttonPressed) {
-        buttonPressed = true;
-        pressStartMs = now;
+    // Bouton utilisateur : anti-rebond (meme filtre que le clic central)
+    const bool raw = (digitalRead(BOARD_BTN_USER) == LOW);
+    if (raw != userPressed && (now - userLastChangeMs) >= DEBOUNCE_MS) {
+        userLastChangeMs = now;
+        userPressed = raw;
+        if (raw) {
+            userCount++;
+            userPressStartMs = now;
+        }
     }
 
-    if (buttonPressed) {
-        // Appui maintenu LONG_PRESS_MS : extinction (sans texte)
-        if (low && now - pressStartMs >= LONG_PRESS_MS) {
-            // Ecran noir propre puis retroeclairage coupe (aucun texte)
-            display.clear();
-            display.backlight(false);
+    // Ecran de test : on ne redessine que si quelque chose a change
+    static InputTestState last = {-1, 0, 0, 2, false, 0, false, 0};
+    InputTestState cur = {
+        encoder.position(),
+        encoder.countCW(),
+        encoder.countCCW(),
+        encoder.lastDirection(),
+        encoder.clickPressed(),
+        encoder.clickCount(),
+        userPressed,
+        userCount
+    };
+    if (cur.encPos != last.encPos || cur.encCw != last.encCw ||
+        cur.encCcw != last.encCcw || cur.encDir != last.encDir ||
+        cur.clickDown != last.clickDown || cur.clickCount != last.clickCount ||
+        cur.userDown != last.userDown || cur.userCount != last.userCount) {
+        display.drawInputTest(cur);
+        last = cur;
+        Serial.printf("ENC pos=%ld cw=%lu ccw=%lu dir=%d | clic=%d (%lu) | user=%d (%lu)\n",
+                      (long)cur.encPos, (unsigned long)cur.encCw, (unsigned long)cur.encCcw,
+                      (int)cur.encDir, (int)cur.clickDown, (unsigned long)cur.clickCount,
+                      (int)cur.userDown, (unsigned long)cur.userCount);
+    }
 
-            // Attendre le relachement avant de dormir : le reveil se
-            // declenche sur niveau bas du bouton.
-            while (digitalRead(BOARD_BTN_USER) == LOW) {
-                delay(10);
-            }
-            delay(20); // anti-rebond au relachement
+    // Appui maintenu LONG_PRESS_MS sur le bouton utilisateur : extinction
+    if (userPressed && raw && (now - userPressStartMs) >= LONG_PRESS_MS) {
+        display.clear();
+        display.backlight(false);
 
-            power.enterDeepSleep(); // ne rend jamais la main
+        // Attendre le relachement avant de dormir : le reveil se
+        // declenche sur niveau bas du bouton.
+        while (digitalRead(BOARD_BTN_USER) == LOW) {
+            delay(10);
         }
-        if (!low) {
-            buttonPressed = false;
-        }
+        delay(20);
+        power.enterDeepSleep(); // ne rend jamais la main
     }
 
     // Laisse tourner la tache IDLE (sinon le watchdog redemarre la carte).
-    delay(5);
+    delay(2);
 }
