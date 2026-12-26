@@ -1,4 +1,4 @@
-# Firmware T-Embed CC1101 Plus — versions beta
+# JAM Firmware — versions beta
 
 Firmware personnel pour le LilyGO T-Embed CC1101 Plus (ESP32-S3), construit
 etape par etape. Le depot officiel est clone dans `../reference` (lecture seule).
