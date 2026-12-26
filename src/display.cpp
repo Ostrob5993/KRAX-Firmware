@@ -135,11 +135,11 @@ void Display::drawMenu(const char *title, int cursor, const char *const *items,
     tft.drawString(title, 8, 12);
 
     const int cols = (columns >= 2) ? 2 : 1;
-    const int maxRows = 5;
-    const int maxItems = cols * maxRows;
+    const int rowsPerCol = (cols == 2) ? ((count + 1) / 2) : count;
+    const int maxItems = cols * 5;
     for (int i = 0; i < count && i < maxItems; i++) {
-        const int col = (cols == 2) ? (i / maxRows) : 0;
-        const int row = (cols == 2) ? (i % maxRows) : i;
+        const int col = (cols == 2) ? (i / rowsPerCol) : 0;
+        const int row = (cols == 2) ? (i % rowsPerCol) : i;
         const int y = 40 + row * 24;
         const int x = (cols == 2) ? (6 + col * 156) : 6;
         const int w = (cols == 2) ? 152 : 308;
@@ -222,8 +222,10 @@ void Display::initMenuFont() {
 
 void Display::cellBox(int cursor, int &x, int &y, int &w) const {
     const int cols = (_menuColumns >= 2) ? 2 : 1;
-    const int col = (cols == 2) ? (cursor / 5) : 0;
-    const int row = (cols == 2) ? (cursor % 5) : cursor;
+    int rows = (cols == 2) ? ((_menuCount + 1) / 2) : _menuCount;
+    if (rows < 1) rows = 1;
+    const int col = (cols == 2) ? (cursor / rows) : 0;
+    const int row = (cols == 2) ? (cursor % rows) : cursor;
     x = (cols == 2) ? (6 + col * 156) : 6;
     w = (cols == 2) ? 152 : 308;
     y = 40 + row * 24 - 11;

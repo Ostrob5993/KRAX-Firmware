@@ -23,23 +23,23 @@ static const uint32_t DEBOUNCE_MS = 20;
 // Refresh period for live apps (Clock, Diagnostics)
 static const uint32_t APP_UPDATE_MS = 100;
 
-// App ids: main menu indices 0..8, Settings = 9, Settings apps 10..14.
+// App ids: main menu indices 0..7, Settings = 8, Settings apps 9..14.
 enum AppId : uint8_t {
     APP_WIFI = 0, APP_BLE, APP_CC1101, APP_NRF24, APP_NFC,
-    APP_IR, APP_AUDIO, APP_LEDS, APP_DIAG, APP_SETTINGS,
-    APP_FLASHLIGHT, APP_SD, APP_BATTERY, APP_CLOCK, APP_ABOUT
+    APP_IR, APP_AUDIO, APP_DIAG, APP_SETTINGS,
+    APP_FLASHLIGHT, APP_SD, APP_BATTERY, APP_CLOCK, APP_ABOUT, APP_LEDS
 };
 
 static const char *const kMainItems[] = {
     "WiFi", "BLE", "CC1101", "nRF24", "NFC",
-    "IR", "Audio", "LEDs", "Diagnostics", "Settings"
+    "IR", "Audio", "Diagnostics", "Settings"
 };
-static const int kMainCount = 10;
+static const int kMainCount = 9;
 
 static const char *const kSettingsItems[] = {
-    "Flashlight", "SD", "Battery", "Clock", "About"
+    "Flashlight", "SD", "Battery", "Clock", "About", "LEDs"
 };
-static const int kSettingsCount = 5;
+static const int kSettingsCount = 6;
 
 static const char *const kMainHint = "Wheel=select  OK=open  2s=off";
 static const char *const kMenuHint = "Wheel=select  OK=open  Top=back";
@@ -73,7 +73,7 @@ static void drawMain() {
 }
 
 static void drawSettings() {
-    display.drawMenu("Settings", settingsCursor, kSettingsItems, kSettingsCount, 1, kMenuHint);
+    display.drawMenu("Settings", settingsCursor, kSettingsItems, kSettingsCount, 2, kMenuHint);
 }
 
 static DeviceStatus currentStatus() {
