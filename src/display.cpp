@@ -57,12 +57,17 @@ void Display::drawStatusIcons() {
     const uint16_t on = TFT_WHITE;
     const uint16_t off = TFT_DARKGREY;
 
-    // SD and USB labels: white = detected, grey = not detected.
+    // SD / USB labels: shown only when detected (USB = PC host, not a charger).
     tft.setTextDatum(MR_DATUM);
-    tft.setTextColor(_status.sd ? on : off, bg);
-    tft.drawString("SD", 205, 12);
-    tft.setTextColor(_status.usb ? on : off, bg);
-    tft.drawString("USB", 241, 12);
+    tft.setTextColor(on, bg);
+    int x = 242;
+    if (_status.usb) {
+        tft.drawString("USB", x, 12);
+        x -= tft.textWidth("USB") + 8;
+    }
+    if (_status.sd) {
+        tft.drawString("SD", x, 12);
+    }
 
     // Battery icon (20x10 body + 2x4 terminal).
     const bool known = (_status.battery >= 0);
