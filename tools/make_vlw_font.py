@@ -75,7 +75,7 @@ def build_vlw(ttf_path, size, family_name):
 
 
 def write_header(path, symbol, vlw, size, source_name):
-    guard = "KRAX_FONT_" + symbol.upper() + "_H"
+    guard = "ABYSS_FONT_" + symbol.upper() + "_H"
     lines = [
         "// Generated file - do not edit by hand.",
         f"// {source_name}, {size} px, ASCII 32..126, TFT_eSPI VLW smooth font.",

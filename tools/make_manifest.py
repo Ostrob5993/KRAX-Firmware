@@ -1,4 +1,4 @@
-"""Generate the ESP Web Tools manifest for KRAX - Firmware."""
+"""Generate the ESP Web Tools manifest for ABYSS - Firmware."""
 import json
 import sys
 
@@ -6,7 +6,7 @@ version = sys.argv[1]
 out_path = sys.argv[2]
 
 manifest = {
-    "name": "KRAX - Firmware",
+    "name": "ABYSS - Firmware",
     "version": version,
     "new_install_prompt_erase": True,
     "improv": False,

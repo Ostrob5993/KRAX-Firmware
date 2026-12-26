@@ -1,4 +1,4 @@
-# KRAX - Firmware v0.1.0 (beta)
+# ABYSS - Firmware v0.1.0 (beta)
 
 Beta firmware for the LilyGO T-Embed CC1101 Plus (ESP32-S3), kept simple:
 step by step, one feature at a time. Official repo cloned in `../reference`
@@ -33,7 +33,7 @@ tag `vX.Y.Z` and publish the GitHub release with the 4 `.bin` assets.
 
 Open the web flasher in **Chrome or Edge (desktop)**:
 
-**https://krax-firmware.github.io/KRAX-Firmware/**
+**https://abyss-firmware.github.io/ABYSS-Firmware/**
 
 Plug the T-Embed CC1101 Plus over USB-C, click **Connect & Flash**, pick the
 serial port, then **Install**.

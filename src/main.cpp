@@ -69,7 +69,7 @@ static int32_t lastEncPos = 0;
 static uint32_t lastClickCount = 0;
 
 static void drawMain() {
-    display.drawMenu("KRAX", mainCursor, kMainItems, kMainCount, 2, kMainHint);
+    display.drawMenu("ABYSS", mainCursor, kMainItems, kMainCount, 2, kMainHint);
 }
 
 static void drawSettings() {
@@ -113,7 +113,7 @@ static void refreshApp(bool force) {
         snprintf(l2, sizeof(l2), "Uptime since boot");
         snprintf(l3, sizeof(l3), "No RTC");
     } else if (currentApp == APP_ABOUT) {
-        snprintf(l1, sizeof(l1), "KRAX - Firmware %s", KRAX_VERSION);
+        snprintf(l1, sizeof(l1), "ABYSS - Firmware %s", ABYSS_VERSION);
         snprintf(l2, sizeof(l2), "T-Embed CC1101 Plus");
         snprintf(l3, sizeof(l3), "ESP32-S3 16MB flash 8MB PSRAM");
     } else if (currentApp == APP_SD) {
