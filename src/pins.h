@@ -1,0 +1,12 @@
+// Toutes les broches du projet sont definies ici (AGENTS.md : aucune broche
+// en dur ailleurs). Source : reference/examples/utilities.h
+#pragma once
+
+#define BOARD_PWR_EN      15  // Alimentation des peripheriques, actif a HIGH
+#define BOARD_BTN_USER     6  // Bouton utilisateur
+
+// CS des peripheriques SPI partages (SCK 11 / MOSI 9 / MISO 10)
+#define BOARD_TFT_CS      41  // ecran ST7789 (TFT_CS dans la config TFT_eSPI)
+#define BOARD_CC1101_CS   12
+#define BOARD_SD_CS       13
+#define BOARD_NRF24_CS    44
