@@ -1,11 +1,11 @@
-﻿# ABYSS - Firmware v0.7.0 (beta)
+﻿# ABYSS - Firmware v0.8.0 (beta)
 
 Beta firmware for the LilyGO T-Embed CC1101 Plus (ESP32-S3), kept simple:
 step by step, one feature at a time. Official repo cloned in `../reference`
 (read-only).
 
 Version scheme: `v0.x.y` beta (`src/version.h` is the source of truth). Bump
-the minor version (`v0.7.0` -> `v0.8.0`) for each published feature/fix, then
+the minor version (`v0.8.0` -> `v0.9.0`) for each published feature/fix, then
 tag `vX.Y.Z` and publish the GitHub release with the 4 `.bin` assets.
 
 ## Current state (minimal base)
@@ -23,39 +23,15 @@ tag `vX.Y.Z` and publish the GitHub release with the 4 `.bin` assets.
   easing, partial redraws at a 75 Hz target cadence (13.3 ms/frame).
 - **Controls**: wheel (A/B in interrupt) = navigate, center click = OK,
   top button = back (long press = power off).
-- **Main menu** (2 columns): WiFi, BLE, CC1101, nRF24, NFC, IR, USB,
-  Diagnostics, Settings.
-- **Submenus** (2 columns each):
-  - WiFi: Deauther, Evil Portal, Beacon Spam, Probe Sniff, PCAP Sniff,
-    WPA Cracker, WiFi Analyzer
-  - BLE: BLE Scanner, BLE Spam, BadBT, BLE Logger
-  - CC1101: Capture, Replay, Freq Analyzer, Jammer, Brute Force
-  - nRF24: MouseJack, nRF Sniffer, 2.4G Spectrum, nRF Jammer
-  - NFC: NFC Reader, MIFARE Dump, MIFARE Clone, NFC Emulator, EMV Reader,
-    NTAG Editor
-  - IR: IR Remote, IR Learn, IR Replay, IR Decoder
-  - USB: BadUSB, USB Mouse, USB Storage
-  - Settings: Flashlight, SD, Battery, Clock, About, LEDs
-- **BadUSB** (USB → BadUSB): TinyUSB HID keyboard (USB mode OTG), runs
-  DuckyScript commands from `/badusb.txt` on SD (or a built-in demo script).
-- **WiFi tools**: Deauther (scan + select AP + deauth), Evil Portal (captive
-  portal, captures password to `/abyss_portal.txt` on SD), Beacon Spam,
-  Probe Sniff, PCAP Sniff (`/abyss_wifi.pcap` on SD, handshake/PMKID flags),
-  WiFi Analyzer. WPA Cracker is still a placeholder.
-- **Apps**: Flashlight (LEDs on/off), Clock (uptime), Diagnostics (live
-  encoder/button/heap), About, SD (card status) and Battery (%/charge) are
-  active; the other tools show "No tool yet".
+- **Menu**: single placeholder entry `WiFi` (opens a `No tool yet` screen).
+  All other apps were removed for a clean, reliable base.
 - **WS2812 LEDs**: turned off cleanly at boot.
 
 ## Preview
 
-| Main menu | Settings |
+| Main menu | Powering on |
 |:---:|:---:|
-| ![Main menu](screenshots/main-menu.png) | ![Settings](screenshots/settings.png) |
-| **WiFi** | **CC1101** |
-| ![WiFi](screenshots/wifi.png) | ![CC1101](screenshots/cc1101.png) |
-| **About** | **Diagnostics** |
-| ![About](screenshots/about.png) | ![Diagnostics](screenshots/diagnostics.png) |
+| ![Main menu](screenshots/main-menu.png) | ![Powering on](screenshots/powering-on.png) |
 
 ## Flash in one click
 
@@ -81,7 +57,7 @@ Monitor: `pio device monitor -p COM3 -b 115200 -d firmware`.
 | File | Role |
 |---|---|
 | `pins.h` | All pin definitions (no hardcoded pins elsewhere) |
-| `display.*` | ST7789 screen: backlight control, smooth font, main menu |
+| `display.*` | ST7789 screen: backlight control, smooth font, header status, menu |
 | `fonts/` | Inter VLW headers (14/18/32 px) + `OFL.txt` license |
 | `power.*` | BQ25896 + BQ27220 (I2C), battery status, deep sleep |
 | `sdcard.*` | Micro SD mount/detection on shared SPI |
@@ -99,11 +75,7 @@ Monitor: `pio device monitor -p COM3 -b 115200 -d firmware`.
 
 ## Roadmap (beta)
 
-1. Add apps one by one in the main menu (WiFi first, then CC1101, nRF24, IR,
-   NFC, SD, battery).
-2. Planned hardware upgrade: ESP32-C5 dual-band 5 GHz module (UART).
-
-
-
-
-
+1. Rebuild the WiFi toolkit step by step, tested on the real board (scan,
+   deauth, beacon spam, probe sniffer, PCAP capture, Evil Portal).
+2. Then CC1101, nRF24, BLE, NFC, IR and BadUSB, one app at a time.
+3. Planned hardware upgrade: ESP32-C5 dual-band 5 GHz module (UART).
