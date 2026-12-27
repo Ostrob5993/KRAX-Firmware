@@ -39,7 +39,7 @@ static uint32_t lastClickCount = 0;
 static uint32_t lastStatusPollMs = 0;
 
 static void drawMain() {
-    display.drawMenu("root:~#", mainCursor, kMenuItems, kMenuCount, 1, kMainHint);
+    display.drawMenu("ROOT", mainCursor, kMenuItems, kMenuCount, 1, kMainHint);
 }
 
 static DeviceStatus currentStatus() {

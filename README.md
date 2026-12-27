@@ -1,4 +1,4 @@
-﻿# ROOT - Firmware v0.11.0 (beta)
+﻿# ROOT - Firmware v0.12.0 (beta)
 
 Offensive firmware for the LilyGO T-Embed CC1101 Plus (ESP32-S3), kept simple:
 step by step, one feature at a time. Official repo cloned in `../reference`
@@ -10,22 +10,24 @@ tag `vX.Y.Z` and publish the GitHub release with the 4 `.bin` assets.
 
 ## Current state (minimal base)
 
-- **Theme "ROOT" (Matrix)**: green on black, `root:~#` prompt, green
-  selection box. The menus have a dim "matrix rain" of `1` and `0` with a
-  skull watermark made of the same digits; the power-on screen shows the
-  bright skull. No image file: everything is drawn with 5x7 digit bitmaps,
-  built once in PSRAM (no per-frame cost). All colours live in `src/theme.h`.
+- **Theme "ROOT" (black and white)**: black background, white text, white
+  selection box with black text, white footer bar. No grey, no
+  anti-aliasing: every screen is composed in RAM from 1-bit bitmaps and
+  pushed to the panel pixel for pixel, so all edges stay sharp. The two
+  colours live in `src/theme.h`.
+- **Logo**: the dragon, stored as a 1-bit bitmap (`src/logo/dragon.h`), shown
+  on the power-on screen.
 
 - **Power on / off**: `Powering on...` at boot, then main menu; hold the top
   button (GPIO 6) 2 s -> `Powering off...` -> clean power off; short press
   wakes the device from deep sleep.
 - **Display** ST7789: backlight latched LOW during boot (no flash on wake).
-- **Font**: Inter (OFL) anti-aliased smooth font, 3 sizes embedded in flash
-  (14 px hints, 18 px menu, 32 px power messages).
+- **Font**: DotGothic16 (OFL), rasterised without anti-aliasing into a
+  1-bit bitmap font (`src/fonts/pixel_16.h`, about 1 KB).
 - **Header status**: `SD` / `USB` labels shown only when detected (USB =
   PC host only, not a charger), plus 4 battery bars (25 / 50 / 75 / 100 %),
-  green while charging.
-- **Smooth menu**: green selection box slides between items with smoothstep
+  with a lightning bolt while charging.
+- **Smooth menu**: white selection box slides between items with smoothstep
   easing, partial redraws at a 75 Hz target cadence (13.3 ms/frame).
 - **Controls**: wheel (A/B in interrupt) = navigate, center click = OK,
   top button = back (long press = power off).
@@ -63,15 +65,18 @@ Monitor: `pio device monitor -p COM3 -b 115200 -d firmware`.
 | File | Role |
 |---|---|
 | `pins.h` | All pin definitions (no hardcoded pins elsewhere) |
-| `theme.h` | All UI colours (RGB565), ROOT theme |
-| `display.*` | ST7789 screen: backlight control, smooth font, header status, menu |
-| `fonts/` | Inter VLW headers (14/18/32 px) + `OFL.txt` license |
+| `theme.h` | The two theme colours (black and white) |
+| `display.*` | ST7789 screen: frame buffers, bitmap text, header status, menu |
+| `fonts/` | 1-bit bitmap font + `OFL.txt` license |
+| `logo/` | Dragon logo as a 1-bit bitmap |
 | `power.*` | BQ25896 + BQ27220 (I2C), battery status, deep sleep |
 | `sdcard.*` | Micro SD mount/detection on shared SPI |
 | `leds.*` | WS2813 x8 (FastLED) kept off |
 | `encoder.*` | Wheel (quadrature in ISR) + center click |
 | `main.cpp` | Boot, menu navigation, power off |
-| `tools/make_vlw_font.py` | Regenerates `src/fonts/*.h` (TTF -> VLW C array) |
+| `tools/make_pixel_font.py` | Builds `src/fonts/pixel_16.h` (TTF -> 1-bit bitmaps) |
+| `tools/make_bitmap.py` | Builds a 1-bit bitmap header from an image |
+| `tools/render_screens.py` | Renders the screenshots on the PC from the generated data |
 | `tools/prefix_map.py` | Strips local user paths from firmware binaries |
 
 ## Project rules
