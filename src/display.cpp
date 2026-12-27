@@ -26,7 +26,7 @@ bool Display::begin() {
     // reference/lib/TFT_eSPI/User_Setups/Setup214_LilyGo_T_Embed_PN532.h
     tft.begin();
     tft.setRotation(3);
-    tft.fillScreen(TFT_BLACK);
+    tft.fillScreen(ROOT_BG);
 
     // PSRAM scratch buffer for smooth menu animation (108.8 KB).
     _animBuf = (uint16_t *)ps_malloc(320 * 170 * sizeof(uint16_t));
@@ -34,6 +34,9 @@ bool Display::begin() {
         _animBuf = (uint16_t *)malloc(320 * 170 * sizeof(uint16_t));
     }
     initMenuFont();
+
+    // Menu background: matrix rain + skull watermark (PSRAM).
+    renderBackground();
 
     // Panel safety margin, backlight still latched/off.
     delay(100);
@@ -46,7 +49,7 @@ bool Display::begin() {
 }
 
 void Display::clear() {
-    tft.fillScreen(TFT_BLACK);
+    tft.fillScreen(ROOT_BG);
     _headerVisible = false;
     _menuActive = false;
     _menuAnimating = false;
@@ -57,15 +60,170 @@ void Display::backlight(bool on) {
 }
 
 void Display::showMessage(const char *msg) {
-    tft.fillScreen(TFT_BLACK);
+    tft.fillScreen(ROOT_BG);
     _headerVisible = false;
     _menuActive = false;
     _menuAnimating = false;
     tft.loadFont(font_inter_32);
     tft.setTextDatum(MC_DATUM);
-    tft.setTextColor(ROOT_TEXT, TFT_BLACK);
+    tft.setTextColor(ROOT_TEXT, ROOT_BG);
     // -4 px: optical centering of the ink (ignores font descender room).
     tft.drawString(msg, tft.width() / 2, tft.height() / 2 - 4);
+    tft.unloadFont();
+    tft.setTextDatum(TL_DATUM);
+}
+
+// ---------------------------------------------------------------------------
+// Background: dim static "matrix rain" + skull watermark, drawn only with the
+// digits "1" and "0" (5x7 bitmaps, 1 px gap -> 6x8 px cells).
+// Built once in PSRAM and pushed as the menu background (no per-frame cost).
+// '#' = bone (random "1" / "0"), 'o' = empty socket (eyes, nose, teeth gaps),
+// '.' = outside. 13 x 15 cells = 78 x 120 px.
+// ---------------------------------------------------------------------------
+static const char *const kSkull[] = {
+    "...#######...",
+    "..#########..",
+    ".###########.",
+    "#############",
+    "##ooo###ooo##",
+    "#oooo###oooo#",
+    "#oooo###oooo#",
+    "##ooo###ooo##",
+    ".###########.",
+    ".#####o#####.",
+    ".####ooo####.",
+    ".###########.",
+    "..#o#o#o#o#..",
+    "...o#o#o#o...",
+    "....#####....",
+};
+static const int kSkullCols = 13;
+static const int kSkullRows = 15;
+static const uint8_t kDigit1[7] = {0b00100, 0b01100, 0b00100, 0b00100,
+                                   0b00100, 0b00100, 0b01110};
+static const uint8_t kDigit0[7] = {0b01110, 0b10001, 0b10001, 0b10001,
+                                   0b10001, 0b10001, 0b01110};
+static const int kCellW = 6;   // 5 px glyph + 1 px gap
+static const int kCellH = 8;   // 7 px glyph + 1 px gap
+
+// Stamps one digit at (x, y) = top-left of the glyph. Clips on the buffer.
+static void stampDigit(uint16_t *buf, int bufW, int bufH, uint8_t code,
+                       int x, int y, uint16_t color) {
+    const uint8_t *rows = code ? kDigit1 : kDigit0;
+    for (int yy = 0; yy < 7; yy++) {
+        const int py = y + yy;
+        if (py < 0 || py >= bufH) continue;
+        const uint8_t bits = rows[yy];
+        uint16_t *dst = buf + py * bufW;
+        for (int xx = 0; xx < 5; xx++) {
+            const int px = x + xx;
+            if (px < 0 || px >= bufW) continue;
+            if (bits & (0x10 >> xx)) dst[px] = color;
+        }
+    }
+}
+
+// Deterministic pseudo-random bit: each bone cell is a "1" or a "0".
+static inline uint8_t cellBit(int r, int c) {
+    uint32_t x = (uint32_t)(r * 0x9E3779B1u) ^ (uint32_t)(c * 0x85EBCA77u);
+    x ^= x >> 15;
+    return (uint8_t)(x & 1);
+}
+
+static uint32_t rngState = 0x12345678u;
+static inline uint32_t rngNext() {  // xorshift32, used once at init
+    uint32_t x = rngState;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    return rngState = x;
+}
+static inline int rngRange(int n) { return (int)(rngNext() % (uint32_t)n); }
+
+// Dim falling streams of digits; the brightness decays from the head.
+static void renderRain(uint16_t *buf, int bufW, int bufH, uint16_t cHead) {
+    // Decay on the RGB565 components (x0.72 per cell).
+    uint32_t r = cHead >> 11, g = (cHead >> 5) & 0x3F, b = cHead & 0x1F;
+    const int cols = bufW / kCellW;
+    for (int c = 0; c < cols; c++) {
+        const int x = c * kCellW;
+        int row = -rngRange(7);
+        while (row * kCellH < bufH) {
+            const int len = rngRange(10);
+            uint32_t cr = r, cg = g, cb = b;
+            for (int i = 0; i < len; i++) {
+                if (row >= 0) {
+                    stampDigit(buf, bufW, bufH, rngNext() & 1, x, row * kCellH,
+                               (uint16_t)((cr << 11) | (cg << 5) | cb));
+                }
+                row++;
+                cr = (cr * 184) >> 8;
+                cg = (cg * 184) >> 8;
+                cb = (cb * 184) >> 8;
+            }
+            row += 1 + rngRange(7);
+        }
+    }
+}
+
+// Skull centred horizontally, its top at row "top" (pixels).
+static void renderSkull(uint16_t *buf, int bufW, int bufH, int top,
+                        uint16_t cBone, uint16_t cEdge) {
+    const int x0 = (bufW - kSkullCols * kCellW) / 2;
+    for (int r = 0; r < kSkullRows; r++) {
+        const char *row = kSkull[r];
+        for (int c = 0; c < kSkullCols; c++) {
+            const char ch = row[c];
+            if (ch == '.') continue;
+            const int x = x0 + c * kCellW;
+            const int y = top + r * kCellH;
+            if (ch == 'o') {
+                stampDigit(buf, bufW, bufH, 0, x, y, ROOT_BG);  // empty socket
+                stampDigit(buf, bufW, bufH, 1, x, y, ROOT_BG);
+                continue;
+            }
+            // Cells on the border of the bone are drawn with the edge colour.
+            const bool edge = r == 0 || c == 0 || r == kSkullRows - 1 ||
+                              c == kSkullCols - 1 || kSkull[r - 1][c] != '#' ||
+                              kSkull[r + 1][c] != '#' || kSkull[r][c - 1] != '#' ||
+                              kSkull[r][c + 1] != '#';
+            stampDigit(buf, bufW, bufH, cellBit(r, c), x, y,
+                       edge ? cEdge : cBone);
+        }
+    }
+}
+
+void Display::renderBackground() {
+    _bgBuf = (uint16_t *)ps_malloc(320 * 170 * sizeof(uint16_t));
+    if (!_bgBuf) return;   // menus fall back to a plain background
+    for (int i = 0; i < 320 * 170; i++) _bgBuf[i] = ROOT_BG;
+    renderRain(_bgBuf, 320, 170, ROOT_RAIN);
+    renderSkull(_bgBuf, 320, 170, 28, ROOT_SKULL_BONE, ROOT_SKULL_EDGE);
+}
+
+void Display::pushBackground() {
+    if (_bgBuf) {
+        tft.pushImage(0, 0, 320, 170, _bgBuf);
+    } else {
+        tft.fillScreen(ROOT_BG);
+    }
+}
+
+void Display::showLogo(const char *caption) {
+    if (!_animBuf) {
+        showMessage(caption);
+        return;
+    }
+    _headerVisible = false;
+    _menuActive = false;
+    _menuAnimating = false;
+    for (int i = 0; i < 320 * 170; i++) _animBuf[i] = ROOT_BG;
+    renderSkull(_animBuf, 320, 170, 12, ROOT_LOGO_BONE, ROOT_LOGO_EDGE);
+    tft.pushImage(0, 0, 320, 170, _animBuf);
+    tft.loadFont(font_inter_14);
+    tft.setTextDatum(MC_DATUM);
+    tft.setTextColor(ROOT_TEXT, ROOT_BG);
+    tft.drawString(caption, 160, 157);
     tft.unloadFont();
     tft.setTextDatum(TL_DATUM);
 }
@@ -76,7 +234,7 @@ void Display::showMessage(const char *msg) {
 // ---------------------------------------------------------------------------
 void Display::drawStatusIcons() {
     const uint16_t bg = ROOT_HEADER;
-    const uint16_t on = ROOT_TEXT;
+    const uint16_t on = ROOT_BAR_ON;
     const uint16_t off = ROOT_BAR_OFF;
 
     // SD / USB labels: shown only when detected (USB = PC host, not a charger).
@@ -124,7 +282,7 @@ void Display::setStatus(const DeviceStatus &status) {
 // ---------------------------------------------------------------------------
 void Display::drawMenu(const char *title, int cursor, const char *const *items,
                        int count, int columns, const char *hint) {
-    tft.fillScreen(TFT_BLACK);
+    pushBackground();
     _menuActive = false;
     _menuAnimating = false;
 
@@ -132,7 +290,7 @@ void Display::drawMenu(const char *title, int cursor, const char *const *items,
     tft.fillRect(0, 0, 320, 24, ROOT_HEADER);
     tft.loadFont(font_inter_18);
     tft.setTextDatum(ML_DATUM);
-    tft.setTextColor(ROOT_PROMPT, ROOT_HEADER);
+    tft.setTextColor(ROOT_TEXT, ROOT_HEADER);
     tft.drawString(title, 8, 12);
 
     const int cols = (columns >= 2) ? 2 : 1;
@@ -148,7 +306,7 @@ void Display::drawMenu(const char *title, int cursor, const char *const *items,
         if (sel) {
             tft.fillRect(x, y - 11, w, _boxH, ROOT_ACCENT);
         }
-        tft.setTextColor(sel ? ROOT_TEXT : ROOT_TEXT_DIM, sel ? ROOT_ACCENT : TFT_BLACK);
+        tft.setTextColor(sel ? ROOT_SEL_TEXT : ROOT_TEXT_DIM, sel ? ROOT_ACCENT : ROOT_BG);
         tft.drawString(sel ? ">" : " ", x + 10, y);
         tft.drawString(items[i], x + 27, y);
     }
@@ -263,8 +421,9 @@ void Display::drawTextClipped(const char *s, int x, int cursorY,
                 const uint8_t a = pgm_read_byte(rowb + xx);
                 if (!a) continue;
                 const bool inBox = rowInBox && px >= boxX && px < boxX + boxW;
-                const uint16_t bg = inBox ? ROOT_ACCENT : TFT_BLACK;
-                const uint16_t fg = inBox ? ROOT_TEXT : ROOT_TEXT_DIM;
+                const uint16_t bg = inBox ? ROOT_ACCENT
+                    : (_bgBuf ? _bgBuf[py * 320 + px] : ROOT_BG);
+                const uint16_t fg = inBox ? ROOT_SEL_TEXT : ROOT_TEXT_DIM;
                 const uint16_t col = (a == 255) ? fg : tft.alphaBlend(a, fg, bg);
                 _animBuf[(py - clipY) * clipW + (px - clipX)] = col;
             }
@@ -288,10 +447,13 @@ void Display::composeMenuRect(int x0, int y0, int w, int h,
             if (a < 0) a = 0;
             if (b > w) b = w;
             for (int xx = 0; xx < w; xx++) {
-                dst[xx] = (xx >= a && xx < b) ? ROOT_ACCENT : TFT_BLACK;
+                dst[xx] = (xx >= a && xx < b) ? ROOT_ACCENT
+                    : (_bgBuf ? _bgBuf[sy * 320 + (x0 + xx)] : ROOT_BG);
             }
         } else {
-            for (int xx = 0; xx < w; xx++) dst[xx] = TFT_BLACK;
+            for (int xx = 0; xx < w; xx++) {
+                dst[xx] = _bgBuf ? _bgBuf[sy * 320 + (x0 + xx)] : ROOT_BG;
+            }
         }
     }
 
@@ -399,7 +561,7 @@ void Display::updateMenuAnimation() {
 // ---------------------------------------------------------------------------
 void Display::drawApp(const char *title, const char *line1, const char *line2,
                       const char *line3, const char *hint) {
-    tft.fillScreen(TFT_BLACK);
+    tft.fillScreen(ROOT_BG);
     _menuActive = false;
     _menuAnimating = false;
 
@@ -407,13 +569,13 @@ void Display::drawApp(const char *title, const char *line1, const char *line2,
     tft.fillRect(0, 0, 320, 24, ROOT_HEADER);
     tft.loadFont(font_inter_18);
     tft.setTextDatum(ML_DATUM);
-    tft.setTextColor(ROOT_PROMPT, ROOT_HEADER);
+    tft.setTextColor(ROOT_TEXT, ROOT_HEADER);
     tft.drawString(title, 8, 12);
 
     const char *lines[3] = {line1, line2, line3};
     for (int i = 0; i < 3; i++) {
         if (!lines[i]) continue;
-        tft.setTextColor(i == 0 ? ROOT_TEXT : ROOT_TEXT_DIM, TFT_BLACK);
+        tft.setTextColor(i == 0 ? ROOT_TEXT : ROOT_TEXT_DIM, ROOT_BG);
         tft.drawString(lines[i], 14, 54 + i * 28);
     }
 

@@ -19,8 +19,10 @@ public:
     void clear();
     // Turns the backlight on / off.
     void backlight(bool on);
-    // Shows a centered white message on black.
+    // Shows a centered message on black (theme text colour).
     void showMessage(const char *msg);
+    // Shows the skull logo (made of "1" and "0") with a small caption.
+    void showLogo(const char *caption);
 
     // Menu screen: 1 column or 2 columns (2 columns = 5 rows x 2, 10 items max).
     void drawMenu(const char *title, int cursor, const char *const *items,
@@ -71,6 +73,11 @@ private:
     bool _menuAnimating = false;
 
     uint16_t *_animBuf = nullptr;   // PSRAM scratch for dirty rects (320x170 max)
+    uint16_t *_bgBuf = nullptr;     // PSRAM menu background (skull watermark)
+
+    // --- Menu background: matrix rain + skull watermark (digits "1" and "0") ---
+    void renderBackground();     // builds _bgBuf once (PSRAM)
+    void pushBackground();       // pushes _bgBuf to the screen
     int _boxX = 0, _boxY = 0, _boxW = 0;
     static const int _boxH = 22;
     int _animFromX = 0, _animFromY = 0, _animToX = 0, _animToY = 0;

@@ -96,7 +96,7 @@ void setup() {
     lastClickCount = encoder.clickCount();
 
     // Power-on message, then init status hardware while it is displayed
-    display.showMessage("Powering on...");
+    display.showLogo("Powering on...");
     power.begin();
     sdcard.begin(display.spi());
     refreshStatus();

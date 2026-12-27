@@ -1,4 +1,4 @@
-﻿# ROOT - Firmware v0.10.0 (beta)
+﻿# ROOT - Firmware v0.11.0 (beta)
 
 Offensive firmware for the LilyGO T-Embed CC1101 Plus (ESP32-S3), kept simple:
 step by step, one feature at a time. Official repo cloned in `../reference`
@@ -10,9 +10,11 @@ tag `vX.Y.Z` and publish the GitHub release with the 4 `.bin` assets.
 
 ## Current state (minimal base)
 
-- **Theme "ROOT"**: a root shell on the device. Black screen, red `root:~#`
-  prompt, white text, red selection box, grey hint bar. Text only: no image,
-  no performance cost. All colours live in `src/theme.h`.
+- **Theme "ROOT" (Matrix)**: green on black, `root:~#` prompt, green
+  selection box. The menus have a dim "matrix rain" of `1` and `0` with a
+  skull watermark made of the same digits; the power-on screen shows the
+  bright skull. No image file: everything is drawn with 5x7 digit bitmaps,
+  built once in PSRAM (no per-frame cost). All colours live in `src/theme.h`.
 
 - **Power on / off**: `Powering on...` at boot, then main menu; hold the top
   button (GPIO 6) 2 s -> `Powering off...` -> clean power off; short press
@@ -23,7 +25,7 @@ tag `vX.Y.Z` and publish the GitHub release with the 4 `.bin` assets.
 - **Header status**: `SD` / `USB` labels shown only when detected (USB =
   PC host only, not a charger), plus 4 battery bars (25 / 50 / 75 / 100 %),
   green while charging.
-- **Smooth menu**: red selection box slides between items with smoothstep
+- **Smooth menu**: green selection box slides between items with smoothstep
   easing, partial redraws at a 75 Hz target cadence (13.3 ms/frame).
 - **Controls**: wheel (A/B in interrupt) = navigate, center click = OK,
   top button = back (long press = power off).
