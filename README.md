@@ -1,14 +1,19 @@
-﻿# ABYSS - Firmware v0.8.0 (beta)
+﻿# ABYSS - Firmware v0.9.0 (beta)
 
 Beta firmware for the LilyGO T-Embed CC1101 Plus (ESP32-S3), kept simple:
 step by step, one feature at a time. Official repo cloned in `../reference`
 (read-only).
 
 Version scheme: `v0.x.y` beta (`src/version.h` is the source of truth). Bump
-the minor version (`v0.8.0` -> `v0.9.0`) for each published feature/fix, then
+the minor version (`v0.9.0` -> `v0.10.0`) for each published feature/fix, then
 tag `vX.Y.Z` and publish the GitHub release with the 4 `.bin` assets.
 
 ## Current state (minimal base)
+
+- **Theme "ABYSS"**: blood red on black. The selection box and two thin accent
+  lines (under the title bar, on top of the hint bar) are red; title and
+  selected text are white, other entries light grey. Text only: no image, no
+  performance cost. All colours live in `src/theme.h`.
 
 - **Power on / off**: `Powering on...` at boot, then main menu; hold the top
   button (GPIO 6) 2 s -> `Powering off...` -> clean power off; short press
@@ -57,6 +62,7 @@ Monitor: `pio device monitor -p COM3 -b 115200 -d firmware`.
 | File | Role |
 |---|---|
 | `pins.h` | All pin definitions (no hardcoded pins elsewhere) |
+| `theme.h` | All UI colours (RGB565), ABYSS red-on-black theme |
 | `display.*` | ST7789 screen: backlight control, smooth font, header status, menu |
 | `fonts/` | Inter VLW headers (14/18/32 px) + `OFL.txt` license |
 | `power.*` | BQ25896 + BQ27220 (I2C), battery status, deep sleep |

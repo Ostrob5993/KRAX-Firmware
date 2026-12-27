@@ -1,5 +1,6 @@
 ﻿#include "display.h"
 #include "pins.h"
+#include "theme.h"
 #include "fonts/inter_14.h"
 #include "fonts/inter_18.h"
 #include "fonts/inter_32.h"
@@ -62,7 +63,7 @@ void Display::showMessage(const char *msg) {
     _menuAnimating = false;
     tft.loadFont(font_inter_32);
     tft.setTextDatum(MC_DATUM);
-    tft.setTextColor(TFT_WHITE, TFT_BLACK);
+    tft.setTextColor(ABYSS_TEXT, TFT_BLACK);
     // -4 px: optical centering of the ink (ignores font descender room).
     tft.drawString(msg, tft.width() / 2, tft.height() / 2 - 4);
     tft.unloadFont();
@@ -71,12 +72,12 @@ void Display::showMessage(const char *msg) {
 
 // ---------------------------------------------------------------------------
 // Top-right status: SD / USB labels, 4 battery bars.
-// Requires the 14 px font to be loaded. Background is TFT_NAVY.
+// Requires the 14 px font to be loaded. Background is ABYSS_HEADER.
 // ---------------------------------------------------------------------------
 void Display::drawStatusIcons() {
-    const uint16_t bg = TFT_NAVY;
-    const uint16_t on = TFT_WHITE;
-    const uint16_t off = TFT_DARKGREY;
+    const uint16_t bg = ABYSS_HEADER;
+    const uint16_t on = ABYSS_TEXT;
+    const uint16_t off = ABYSS_BAR_OFF;
 
     // SD / USB labels: shown only when detected (USB = PC host, not a charger).
     tft.setTextDatum(MR_DATUM);
@@ -97,7 +98,7 @@ void Display::drawStatusIcons() {
         bars = (pct + 12) / 25;
         if (bars > 4) bars = 4;
     }
-    const uint16_t fillCol = _status.charging ? TFT_GREEN : on;
+    const uint16_t fillCol = _status.charging ? ABYSS_CHARGE : on;
     for (int i = 0; i < 4; i++) {
         tft.fillRect(290 + i * 6, 7, 4, 10, i < bars ? fillCol : off);
     }
@@ -111,8 +112,8 @@ void Display::setStatus(const DeviceStatus &status) {
     _status = status;
     if (!_headerVisible) return;
 
-    // Refresh only the right part of the header bar.
-    tft.fillRect(150, 0, 170, 24, TFT_NAVY);
+    // Refresh only the right part of the header bar (accent line kept).
+    tft.fillRect(150, 0, 170, 22, ABYSS_HEADER);
     tft.loadFont(font_inter_14);
     drawStatusIcons();
     tft.unloadFont();
@@ -128,10 +129,11 @@ void Display::drawMenu(const char *title, int cursor, const char *const *items,
     _menuAnimating = false;
 
     // Header bar and title (18 px font).
-    tft.fillRect(0, 0, 320, 24, TFT_NAVY);
+    tft.fillRect(0, 0, 320, 24, ABYSS_HEADER);
+    tft.fillRect(0, 22, 320, 2, ABYSS_ACCENT);
     tft.loadFont(font_inter_18);
     tft.setTextDatum(ML_DATUM);
-    tft.setTextColor(TFT_WHITE, TFT_NAVY);
+    tft.setTextColor(ABYSS_TEXT, ABYSS_HEADER);
     tft.drawString(title, 8, 12);
 
     const int cols = (columns >= 2) ? 2 : 1;
@@ -145,9 +147,9 @@ void Display::drawMenu(const char *title, int cursor, const char *const *items,
         const int w = (cols == 2) ? 152 : 308;
         const bool sel = (i == cursor);
         if (sel) {
-            tft.fillRect(x, y - 11, w, _boxH, TFT_BLUE);
+            tft.fillRect(x, y - 11, w, _boxH, ABYSS_ACCENT);
         }
-        tft.setTextColor(sel ? TFT_WHITE : TFT_LIGHTGREY, sel ? TFT_BLUE : TFT_BLACK);
+        tft.setTextColor(sel ? ABYSS_TEXT : ABYSS_TEXT_DIM, sel ? ABYSS_ACCENT : TFT_BLACK);
         tft.drawString(sel ? ">" : " ", x + 10, y);
         tft.drawString(items[i], x + 27, y);
     }
@@ -156,9 +158,10 @@ void Display::drawMenu(const char *title, int cursor, const char *const *items,
     tft.loadFont(font_inter_14);
     drawStatusIcons();
 
-    tft.fillRect(0, 148, 320, 22, TFT_DARKGREY);
+    tft.fillRect(0, 148, 320, 22, ABYSS_HINT_BAR);
+    tft.fillRect(0, 148, 320, 2, ABYSS_ACCENT);
     tft.setTextDatum(ML_DATUM);
-    tft.setTextColor(TFT_WHITE, TFT_DARKGREY);
+    tft.setTextColor(ABYSS_TEXT, ABYSS_HINT_BAR);
     tft.drawString(hint, 8, 158);
     tft.unloadFont();
 
@@ -262,8 +265,8 @@ void Display::drawTextClipped(const char *s, int x, int cursorY,
                 const uint8_t a = pgm_read_byte(rowb + xx);
                 if (!a) continue;
                 const bool inBox = rowInBox && px >= boxX && px < boxX + boxW;
-                const uint16_t bg = inBox ? TFT_BLUE : TFT_BLACK;
-                const uint16_t fg = inBox ? TFT_WHITE : TFT_LIGHTGREY;
+                const uint16_t bg = inBox ? ABYSS_ACCENT : TFT_BLACK;
+                const uint16_t fg = inBox ? ABYSS_TEXT : ABYSS_TEXT_DIM;
                 const uint16_t col = (a == 255) ? fg : tft.alphaBlend(a, fg, bg);
                 _animBuf[(py - clipY) * clipW + (px - clipX)] = col;
             }
@@ -287,7 +290,7 @@ void Display::composeMenuRect(int x0, int y0, int w, int h,
             if (a < 0) a = 0;
             if (b > w) b = w;
             for (int xx = 0; xx < w; xx++) {
-                dst[xx] = (xx >= a && xx < b) ? TFT_BLUE : TFT_BLACK;
+                dst[xx] = (xx >= a && xx < b) ? ABYSS_ACCENT : TFT_BLACK;
             }
         } else {
             for (int xx = 0; xx < w; xx++) dst[xx] = TFT_BLACK;
@@ -403,16 +406,17 @@ void Display::drawApp(const char *title, const char *line1, const char *line2,
     _menuAnimating = false;
 
     // Header bar and title (18 px font).
-    tft.fillRect(0, 0, 320, 24, TFT_NAVY);
+    tft.fillRect(0, 0, 320, 24, ABYSS_HEADER);
+    tft.fillRect(0, 22, 320, 2, ABYSS_ACCENT);
     tft.loadFont(font_inter_18);
     tft.setTextDatum(ML_DATUM);
-    tft.setTextColor(TFT_WHITE, TFT_NAVY);
+    tft.setTextColor(ABYSS_TEXT, ABYSS_HEADER);
     tft.drawString(title, 8, 12);
 
     const char *lines[3] = {line1, line2, line3};
     for (int i = 0; i < 3; i++) {
         if (!lines[i]) continue;
-        tft.setTextColor(i == 0 ? TFT_WHITE : TFT_LIGHTGREY, TFT_BLACK);
+        tft.setTextColor(i == 0 ? ABYSS_TEXT : ABYSS_TEXT_DIM, TFT_BLACK);
         tft.drawString(lines[i], 14, 54 + i * 28);
     }
 
@@ -420,9 +424,10 @@ void Display::drawApp(const char *title, const char *line1, const char *line2,
     tft.loadFont(font_inter_14);
     drawStatusIcons();
 
-    tft.fillRect(0, 148, 320, 22, TFT_DARKGREY);
+    tft.fillRect(0, 148, 320, 22, ABYSS_HINT_BAR);
+    tft.fillRect(0, 148, 320, 2, ABYSS_ACCENT);
     tft.setTextDatum(ML_DATUM);
-    tft.setTextColor(TFT_WHITE, TFT_DARKGREY);
+    tft.setTextColor(ABYSS_TEXT, ABYSS_HINT_BAR);
     tft.drawString(hint, 8, 158);
     tft.unloadFont();
 
