@@ -22,8 +22,8 @@ tag `vX.Y.Z` and publish the GitHub release with the 4 `.bin` assets.
   button (GPIO 6) 2 s -> `Powering off...` -> clean power off; short press
   wakes the device from deep sleep.
 - **Display** ST7789: backlight latched LOW during boot (no flash on wake).
-- **Font**: DotGothic16 (OFL), rasterised without anti-aliasing into a
-  1-bit bitmap font (`src/fonts/pixel_16.h`, about 1 KB).
+- **Font**: Inter (OFL), weight 500, rasterised without anti-aliasing into
+  a 1-bit bitmap font (`src/fonts/pixel_16.h`, about 1.3 KB).
 - **Header status**: `SD` / `USB` labels shown only when detected (USB =
   PC host only, not a charger), plus 4 battery bars (25 / 50 / 75 / 100 %),
   with a lightning bolt while charging.
