@@ -1,19 +1,18 @@
-﻿# ABYSS - Firmware v0.9.0 (beta)
+﻿# ROOT - Firmware v0.10.0 (beta)
 
-Beta firmware for the LilyGO T-Embed CC1101 Plus (ESP32-S3), kept simple:
+Offensive firmware for the LilyGO T-Embed CC1101 Plus (ESP32-S3), kept simple:
 step by step, one feature at a time. Official repo cloned in `../reference`
 (read-only).
 
 Version scheme: `v0.x.y` beta (`src/version.h` is the source of truth). Bump
-the minor version (`v0.9.0` -> `v0.10.0`) for each published feature/fix, then
+the minor version (`v0.10.0` -> `v0.11.0`) for each published feature/fix, then
 tag `vX.Y.Z` and publish the GitHub release with the 4 `.bin` assets.
 
 ## Current state (minimal base)
 
-- **Theme "ABYSS"**: blood red on black. The selection box and two thin accent
-  lines (under the title bar, on top of the hint bar) are red; title and
-  selected text are white, other entries light grey. Text only: no image, no
-  performance cost. All colours live in `src/theme.h`.
+- **Theme "ROOT"**: a root shell on the device. Black screen, red `root:~#`
+  prompt, white text, red selection box, grey hint bar. Text only: no image,
+  no performance cost. All colours live in `src/theme.h`.
 
 - **Power on / off**: `Powering on...` at boot, then main menu; hold the top
   button (GPIO 6) 2 s -> `Powering off...` -> clean power off; short press
@@ -24,7 +23,7 @@ tag `vX.Y.Z` and publish the GitHub release with the 4 `.bin` assets.
 - **Header status**: `SD` / `USB` labels shown only when detected (USB =
   PC host only, not a charger), plus 4 battery bars (25 / 50 / 75 / 100 %),
   green while charging.
-- **Smooth menu**: blue selection box slides between items with smoothstep
+- **Smooth menu**: red selection box slides between items with smoothstep
   easing, partial redraws at a 75 Hz target cadence (13.3 ms/frame).
 - **Controls**: wheel (A/B in interrupt) = navigate, center click = OK,
   top button = back (long press = power off).
@@ -42,7 +41,7 @@ tag `vX.Y.Z` and publish the GitHub release with the 4 `.bin` assets.
 
 Open the web flasher in **Chrome or Edge (desktop)**:
 
-**https://abyss-firmware.github.io/ABYSS-Firmware/**
+**https://root-firmware.github.io/ROOT-Firmware/**
 
 Plug the T-Embed CC1101 Plus over USB-C, click **Connect & Flash**, pick the
 serial port, then **Install**.
@@ -62,7 +61,7 @@ Monitor: `pio device monitor -p COM3 -b 115200 -d firmware`.
 | File | Role |
 |---|---|
 | `pins.h` | All pin definitions (no hardcoded pins elsewhere) |
-| `theme.h` | All UI colours (RGB565), ABYSS red-on-black theme |
+| `theme.h` | All UI colours (RGB565), ROOT theme |
 | `display.*` | ST7789 screen: backlight control, smooth font, header status, menu |
 | `fonts/` | Inter VLW headers (14/18/32 px) + `OFL.txt` license |
 | `power.*` | BQ25896 + BQ27220 (I2C), battery status, deep sleep |
@@ -81,7 +80,8 @@ Monitor: `pio device monitor -p COM3 -b 115200 -d firmware`.
 
 ## Roadmap (beta)
 
-1. Rebuild the WiFi toolkit step by step, tested on the real board (scan,
-   deauth, beacon spam, probe sniffer, PCAP capture, Evil Portal).
-2. Then CC1101, nRF24, BLE, NFC, IR and BadUSB, one app at a time.
+1. Test this base on the real board (screen, wheel, buttons, battery, SD).
+2. Rebuild the toolkit step by step, one app at a time: WiFi (scan, deauth,
+   beacon spam, probe sniffer, PCAP capture, Evil Portal), then CC1101,
+   nRF24, BLE, NFC, IR and BadUSB.
 3. Planned hardware upgrade: ESP32-C5 dual-band 5 GHz module (UART).
