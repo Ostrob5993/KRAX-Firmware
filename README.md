@@ -74,6 +74,9 @@ Monitor: `pio device monitor -p COM3 -b 115200 -d firmware`.
 
 ## Project rules
 
+- **Authorized targets only**: use this firmware and its tools only on systems
+  you are allowed to test (your own lab, CTF platforms). Testing a system
+  without its owner's permission is illegal.
 - `AGENTS.md` (workspace root): hardware, pins, working method, autonomy.
 - Never modify `../reference`. User backup lives in `../sauvegarde/`.
 - One git commit after each working step.
