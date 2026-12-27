@@ -1,0 +1,29 @@
+{
+  "name": "ROOT - Firmware",
+  "version": "v0.10.0",
+  "new_install_prompt_erase": true,
+  "improv": false,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "fw/bootloader.bin",
+          "offset": 0
+        },
+        {
+          "path": "fw/partitions.bin",
+          "offset": 32768
+        },
+        {
+          "path": "fw/boot_app0.bin",
+          "offset": 57344
+        },
+        {
+          "path": "fw/firmware.bin",
+          "offset": 65536
+        }
+      ]
+    }
+  ]
+}

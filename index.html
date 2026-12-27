@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>ROOT - Firmware v0.10.0</title>
+<!-- esp-web-tools 10.5.2 self-hosted (Apache-2.0, see vendor/esp-web-tools/LICENSE) -->
+<script type="module" src="vendor/esp-web-tools/install-button.js"></script>
+<style>
+  @font-face {
+    font-family: "Inter";
+    src: url("fonts/inter-400.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: #000; color: #fff; text-align: center; padding: 24px; gap: 16px;
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1 { margin: 0; font-size: 38px; font-weight: 400; line-height: 1.1; }
+  .sub { margin: 0; font-size: 15px; color: #bdbdbd; }
+  esp-web-install-button { display: block; margin-top: 8px; }
+  esp-web-install-button button {
+    font: inherit; font-size: 18px; font-weight: 400;
+    padding: 12px 28px; border: 1px solid #fff; border-radius: 0; cursor: pointer;
+    background: #fff; color: #000;
+  }
+  esp-web-install-button button:hover { background: #000; color: #fff; }
+  esp-web-install-button button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  esp-web-install-button span { font-size: 14px; line-height: 1.5; color: #9e9e9e; }
+  p { margin: 0; font-size: 14px; line-height: 1.55; color: #9e9e9e; max-width: 540px; }
+  a { color: #fff; text-underline-offset: 3px; }
+  a:hover { color: #bdbdbd; }
+  .previews {
+    margin-top: 20px; width: 100%; max-width: 656px;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;
+  }
+  figure { margin: 0; }
+  .previews img {
+    display: block; width: 100%; height: auto; aspect-ratio: 320 / 170;
+    border: 1px solid #2a2a2a; background: #000; image-rendering: pixelated;
+  }
+  figcaption { margin-top: 6px; font-size: 13px; color: #9e9e9e; }
+  @media (max-width: 560px) { .previews { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+  <h1>ROOT</h1>
+  <p class="sub">v0.10.0 beta</p>
+  <esp-web-install-button manifest="manifest.json">
+    <button slot="activate">Connect &amp; Flash</button>
+    <span slot="unsupported">Use Chrome or Edge on a desktop PC.</span>
+    <span slot="not-allowed">HTTPS required.</span>
+  </esp-web-install-button>
+  <p>Plug the T-Embed CC1101 Plus via USB-C, close any serial monitor, click Install.</p>
+  <p><a href="https://github.com/root-firmware/ROOT-Firmware/releases/download/v0.10.0/root-firmware.bin">Manual download</a></p>
+  <div class="previews">
+    <figure><img src="screenshots/main-menu.png" width="320" height="170" alt="ROOT main menu" loading="lazy"><figcaption>Main menu</figcaption></figure>
+    <figure><img src="screenshots/powering-on.png" width="320" height="170" alt="ROOT Powering on" loading="lazy"><figcaption>Powering on</figcaption></figure>
+  </div>
+</body>
+</html>
+
+
+
+
+
+
+
+
