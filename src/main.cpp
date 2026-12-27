@@ -5,55 +5,47 @@
 #include "power.h"
 #include "leds.h"
 #include "encoder.h"
-#include "sdcard.h"
 #include "version.h"
 
-Display display;
+// Minimal base: power on/off, wheel, center click, top button.
+// The screen only counts the inputs, to check that they work.
+
+static Display display;
 static Power power;
 static Leds leds;
 static Encoder encoder;
-static SdCard sdcard;
 
-// Hold duration to power off
-static const uint32_t LONG_PRESS_MS = 2000;
-// Button debounce
+static const uint32_t LONG_PRESS_MS = 2000;   // top button held = power off
 static const uint32_t DEBOUNCE_MS = 20;
 
-// Minimal menu: single placeholder entry (WiFi app will be rebuilt step by step).
-static const char *const kMenuItems[] = {"WiFi"};
-static const int kMenuCount = 1;
-static int mainCursor = 0;
-static bool wifiOpen = false;
+static int32_t wheel = 0;        // net detents (+ = clockwise)
+static uint32_t clicks = 0;      // center clicks
+static uint32_t tops = 0;        // short presses of the top button
+static int32_t lastPos = 0;
+static uint32_t lastClicks = 0;
+static bool topPressed = false;
+static uint32_t topLastChangeMs = 0;
+static uint32_t topPressStartMs = 0;
 
-static const char *const kMainHint = "Wheel=select  OK=open  2s=off";
-static const char *const kAppHint = "Top=back";
-
-// Top button state (debounce, long press)
-static bool userPressed = false;
-static uint32_t userLastChangeMs = 0;
-static uint32_t userPressStartMs = 0;
-
-// Last known encoder states (to detect events)
-static int32_t lastEncPos = 0;
-static uint32_t lastClickCount = 0;
-static uint32_t lastStatusPollMs = 0;
-
-static void drawMain() {
-    display.drawMenu("ROOT", mainCursor, kMenuItems, kMenuCount, 1, kMainHint);
+static void drawScreen() {
+    static char l2[20], l3[20], l4[20];
+    snprintf(l2, sizeof(l2), "Wheel: %ld", (long)wheel);
+    snprintf(l3, sizeof(l3), "Click: %lu", (unsigned long)clicks);
+    snprintf(l4, sizeof(l4), "Top: %lu", (unsigned long)tops);
+    display.showLines("ROOT " ROOT_VERSION, l2, l3, l4, "Hold top 2 s = off");
 }
 
-static DeviceStatus currentStatus() {
-    DeviceStatus st;
-    st.sd = sdcard.mounted();
-    st.usb = HWCDC::isPlugged();
-    st.charging = power.status().charging;
-    st.battery = power.status().batteryPercent;
-    return st;
-}
-
-static void refreshStatus() {
-    power.update();
-    display.setStatus(currentStatus());
+static void powerOff() {
+    display.showLines("Powering off...");
+    while (digitalRead(BOARD_BTN_USER) == LOW) {
+        delay(10);
+    }
+    delay(150);  // let the message stay visible briefly
+    display.clear();
+    display.backlight(false);
+    leds.off();
+    delay(20);
+    power.enterDeepSleep();  // never returns
 }
 
 void setup() {
@@ -79,6 +71,7 @@ void setup() {
 
     // WS2812 LEDs are powered by BOARD_PWR_EN: turn them off cleanly
     leds.begin();
+    leds.off();
 
     pinMode(BOARD_BTN_USER, INPUT_PULLUP);
     encoder.begin();
@@ -92,88 +85,51 @@ void setup() {
         delay(10);
     }
 
-    lastEncPos = encoder.position();
-    lastClickCount = encoder.clickCount();
-
-    // Power-on message, then init status hardware while it is displayed
-    display.showLogo("Powering on...");
-    power.begin();
-    sdcard.begin(display.spi());
-    refreshStatus();
-    delay(800);
-    drawMain();
-    lastStatusPollMs = millis();
+    lastPos = encoder.position();
+    lastClicks = encoder.clickCount();
+    drawScreen();
 }
 
 void loop() {
     leds.update();
     encoder.update();
+    const uint32_t now = millis();
+    bool redraw = false;
 
-    uint32_t now = millis();
-
-    // --- Top button: debounce, short press = back, long press = power off
-    const bool raw = (digitalRead(BOARD_BTN_USER) == LOW);
-    if (raw != userPressed && (now - userLastChangeMs) >= DEBOUNCE_MS) {
-        userLastChangeMs = now;
-        userPressed = raw;
-        if (raw) {
-            userPressStartMs = now;
-        } else {
-            // Released (long press goes to deep sleep while still held): back
-            if (wifiOpen) {
-                wifiOpen = false;
-                drawMain();
-            }
-        }
-    }
-
-    // Held for LONG_PRESS_MS: power off (global)
-    if (userPressed && raw && (now - userPressStartMs) >= LONG_PRESS_MS) {
-        leds.off();
-        display.showMessage("Powering off...");
-        while (digitalRead(BOARD_BTN_USER) == LOW) {
-            delay(10);
-        }
-        delay(150); // let the message stay visible briefly
-        display.clear();
-        display.backlight(false);
-        delay(20);
-        power.enterDeepSleep(); // never returns
-    }
-
-    // --- Wheel rotation: move the cursor in menus (smooth animation)
+    // --- Wheel: net position in detents
     const int32_t pos = encoder.position();
-    const int32_t delta = pos - lastEncPos;
-    lastEncPos = pos;
-    if (delta != 0 && !wifiOpen) {
-        int next = mainCursor + delta;
-        if (next < 0) next = 0;
-        if (next > kMenuCount - 1) next = kMenuCount - 1;
-        if (next != mainCursor) {
-            mainCursor = next;
-            display.setMenuCursor(next);
+    if (pos != lastPos) {
+        wheel += pos - lastPos;
+        lastPos = pos;
+        redraw = true;
+    }
+
+    // --- Center click
+    const uint32_t clickCount = encoder.clickCount();
+    if (clickCount != lastClicks) {
+        clicks += clickCount - lastClicks;
+        lastClicks = clickCount;
+        redraw = true;
+    }
+
+    // --- Top button: debounce, long press = power off, short press = counted
+    const bool raw = (digitalRead(BOARD_BTN_USER) == LOW);
+    if (raw != topPressed && (now - topLastChangeMs) >= DEBOUNCE_MS) {
+        topLastChangeMs = now;
+        topPressed = raw;
+        if (raw) {
+            topPressStartMs = now;
+        } else if ((now - topPressStartMs) < LONG_PRESS_MS) {
+            tops++;
+            redraw = true;
         }
     }
-
-    // --- Center click: open the selected entry
-    const uint32_t clicks = encoder.clickCount();
-    if (clicks != lastClickCount) {
-        lastClickCount = clicks;
-        if (!wifiOpen) {
-            wifiOpen = true;
-            display.drawApp("WiFi", "No tool yet", nullptr, nullptr, kAppHint);
-        }
+    if (topPressed && raw && (now - topPressStartMs) >= LONG_PRESS_MS) {
+        powerOff();
     }
 
-    // --- Battery / USB / SD status poll (1 s)
-    if (now - lastStatusPollMs >= 1000) {
-        lastStatusPollMs = now;
-        refreshStatus();
-    }
-
-    // --- Smooth menu animation frame (75 Hz target)
-    display.updateMenuAnimation();
+    if (redraw) drawScreen();
 
     // Let the IDLE task run (otherwise the watchdog reboots the board).
-    delay(display.menuAnimating() ? 1 : 2);
+    delay(2);
 }

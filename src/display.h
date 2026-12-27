@@ -2,18 +2,7 @@
 #include <TFT_eSPI.h>
 #include <SPI.h>
 
-// Compact status shown at the top right of every screen.
-struct DeviceStatus {
-    bool sd = false;          // micro SD mounted
-    bool usb = false;         // USB connected to a PC (USB data host)
-    bool charging = false;    // battery charging (pre-charge / fast charge)
-    int battery = -1;         // percent 0..100, -1 = unknown
-};
-
-// ST7789 display module (320x170) via TFT_eSPI.
-// Black and white only. Every screen is composed in a RAM frame from 1-bit
-// bitmaps (bitmap font, logo) and then pushed to the panel: pixels are
-// copied, never blended, so all edges stay sharp.
+// ST7789 display module (320x170) via TFT_eSPI, built-in font only.
 class Display {
 public:
     // Initializes the screen (backlight off during init).
@@ -22,55 +11,10 @@ public:
     void clear();
     // Turns the backlight on / off.
     void backlight(bool on);
-    // Shows a centred message on black (font at x2 size).
-    void showMessage(const char *msg);
-    // Shows the dragon logo with a small caption below it.
-    void showLogo(const char *caption);
-
-    // Menu screen: 1 column or 2 columns (2 columns = 5 rows x 2, 10 items max).
-    void drawMenu(const char *title, int cursor, const char *const *items,
-                  int count, int columns, const char *hint);
-    // Animates the white selection box to a new cursor (target ~75 Hz).
-    void setMenuCursor(int cursor);
-    // Call from loop(): renders animation frames (non-blocking).
-    void updateMenuAnimation();
-    bool menuAnimating() const { return _menuAnimating; }
-
-    // App screen: header title, up to 3 body lines, footer hint.
-    void drawApp(const char *title, const char *line1, const char *line2,
-                 const char *line3, const char *hint);
-
-    // Updates the top-right status (redraws only if something changed).
-    void setStatus(const DeviceStatus &status);
-    // Shared SPI bus used by the display (for SD card, radios...).
-    SPIClass &spi() { return tft.getSPIinstance(); }
+    // Shows up to 5 lines on a black screen (built-in font, size 2).
+    void showLines(const char *a, const char *b = nullptr, const char *c = nullptr,
+                   const char *d = nullptr, const char *e = nullptr);
 
 private:
     TFT_eSPI tft;
-    DeviceStatus _status;
-    bool _headerVisible = false;
-    // Draws the status icons into the static frame and the current frame.
-    void drawStatusIcons();
-
-    // --- Menu state (kept for the selection animation) ---
-    const char *const *_menuItems = nullptr;
-    const char *_menuTitle = nullptr;
-    const char *_menuHint = nullptr;
-    int _menuCount = 0;
-    int _menuColumns = 1;
-    int _menuCursor = 0;
-    bool _menuActive = false;
-    bool _menuAnimating = false;
-    int _boxX = 0, _boxY = 0, _boxW = 0;
-    static const int _boxH = 22;
-    int _animFromX = 0, _animFromY = 0, _animToX = 0, _animToY = 0;
-    int _animDurationMs = 1;
-    uint32_t _animStartMs = 0;
-    uint32_t _animNextFrameUs = 0;
-
-    void cellBox(int cursor, int &x, int &y, int &w) const;
-    // Paints a screen region from the static frame + selection box + text.
-    void composeMenuRect(int x0, int y0, int w, int h, bool drawArrow);
-    // Pushes a region of the current frame to the panel.
-    void pushRect(int x, int y, int w, int h);
 };
